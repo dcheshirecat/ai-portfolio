@@ -20,6 +20,11 @@ export async function start(stage, onReady) {
   const key = new THREE.DirectionalLight('#ffffff', 2); key.position.set(3, 6, 6);
   const rim = new THREE.DirectionalLight('#ff7a3c', 3); rim.position.set(-5, 4, -5);
   scene.add(key, rim);
+  // Real shadows: recalculated every frame, so they move with her
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  key.castShadow = true; key.target.position.set(0, 3.2, 0); key.position.set(3, 9.2, 6); scene.add(key.target); key.shadow.mapSize.setScalar(innerWidth < 700 ? 1024 : 2048);
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4.5, bottom: -4.5, near: 1, far: 18 });
+  key.shadow.normalBias = .05; key.shadow.bias = -.0006; key.shadow.radius = 3; key.shadow.intensity = .75;
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [gltf, map] = await Promise.all([loader.loadAsync('tiella.glb'), new THREE.TextureLoader().loadAsync('tiella.webp')]);
@@ -38,7 +43,9 @@ export async function start(stage, onReady) {
     for (const s of ['.L', '.R']) legs.push(bone('upperLeg' + s), bone('lowerLeg' + s), bone('foot' + s));
     legs.push(bone('hips'));
     o.geometry = explode(o.geometry, o);
-    o.material = material(map, u);
+    o.material = material(map, u); o.castShadow = o.receiveShadow = true;
+    o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    o.customDepthMaterial.onBeforeCompile = s => { Object.assign(s.uniforms, u); moveCloth(s); };
   });
   const turn = new THREE.Group(); turn.add(gltf.scene); scene.add(turn);
 
@@ -62,8 +69,10 @@ export async function start(stage, onReady) {
   // Size: the whole figure always fits, with room for a raised arm
   const fit = () => {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h;
-    const half = Math.tan(THREE.MathUtils.degToRad(13)), d = Math.max(4.45 / half, 2.9 / (half * camera.aspect));
+    // When the buttons stack in two rows (phones), she stands above them instead of behind them
+    const ctl = stage.querySelector('.ctl'), pad = ctl && ctl.offsetHeight > 70 ? ctl.offsetHeight : 0, room = h - pad;
+    renderer.setSize(w, h, false); camera.aspect = w / room; camera.setViewOffset(w, room, 0, 0, w, h);
+    const half = Math.tan(THREE.MathUtils.degToRad(13)), d = Math.max((pad ? 3.9 : 4.45) / half, 2.9 / (half * camera.aspect));
     camera.position.set(0, 3.6, d); camera.lookAt(0, 3.05, 0); camera.updateProjectionMatrix(); draw(0);
   };
 
@@ -108,7 +117,9 @@ export async function start(stage, onReady) {
   document.addEventListener('visibilitychange', run);
 
   stage.prepend(canvas);
-  new ResizeObserver(fit).observe(stage); fit();
+  const sizes = new ResizeObserver(fit); sizes.observe(stage);
+  if (stage.querySelector('.ctl')) sizes.observe(stage.querySelector('.ctl'));
+  fit();
 
   const api = {
     view(name) { u.uFrom.value = u.uTo.value; u.uTo.value = VIEWS[name]; u.uScan.value = calm ? 9 : -.3; if (calm) draw(0); },
@@ -141,29 +152,34 @@ function explode(src, mesh) {
   return g;
 }
 
+// Moves the skirt, hair and flying triangles. The shadow pass uses it too, so shadows match the figure
+function moveCloth(s) {
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', `#include <common>
+      attribute vec3 aBary; attribute float aSeed, aSoft, aHang; uniform float uBuild, uSwing; uniform vec3 uLeg[6], uHip; varying vec3 vBary; varying float vH, vFly;`)
+    .replace('#include <project_vertex>', `
+      if (aSoft > 0.) transformed.y = mix(transformed.y, aHang, min(1., aSoft * 1.6) * .85); // the hem keeps hanging when the hips tilt
+      if (aSoft > 0.) for (int i = 0; i < 6; i += 3) {
+        vec3 a = uLeg[i], b = uLeg[i + 1], c = uLeg[i + 2]; float y = transformed.y;
+        vec3 at = y > b.y ? mix(b, a, clamp((y - b.y) / max(a.y - b.y, .01), 0., 1.)) : mix(c, b, clamp((y - c.y) / max(b.y - c.y, .01), 0., 1.));
+        vec2 leg = at.xz - uHip.xz, v = transformed.xz - uHip.xz; float r = max(length(v), .001); vec2 n = v / r;
+        float side = dot(leg, vec2(-n.y, n.x)), out_ = dot(leg, n) + .5 - side * side * .9;
+        transformed.xz += n * max(0., out_ - r) * smoothstep(0., .25, aSoft);
+      }
+      float sway = uSwing * abs(aSoft), cs = cos(sway), sn = sin(sway); transformed.xz = mat2(cs, -sn, sn, cs) * transformed.xz;
+      vBary = aBary; vH = (modelMatrix * vec4(transformed, 1.)).y;
+      float late = clamp(vH / 6.5, 0., 1.) * .55 + aSeed * .2;
+      float fly = 1. - smoothstep(late, late + .25, uBuild); vFly = fly;
+      float a = aSeed * 43. + fly * 5.;
+      transformed += vec3(cos(a), .7 + aSeed * 1.6, sin(a)) * fly * fly * (1.2 + aSeed * 2.4);
+      #include <project_vertex>`);
+}
+
 function material(map, u) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .74, vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>
-        attribute vec3 aBary; attribute float aSeed, aSoft, aHang; uniform float uBuild, uSwing; uniform vec3 uLeg[6], uHip; varying vec3 vBary; varying float vH, vFly;`)
-      .replace('#include <project_vertex>', `
-        if (aSoft > 0.) transformed.y = mix(transformed.y, aHang, min(1., aSoft * 1.6) * .85); // the hem keeps hanging when the hips tilt
-        if (aSoft > 0.) for (int i = 0; i < 6; i += 3) {
-          vec3 a = uLeg[i], b = uLeg[i + 1], c = uLeg[i + 2]; float y = transformed.y;
-          vec3 at = y > b.y ? mix(b, a, clamp((y - b.y) / max(a.y - b.y, .01), 0., 1.)) : mix(c, b, clamp((y - c.y) / max(b.y - c.y, .01), 0., 1.));
-          vec2 leg = at.xz - uHip.xz, v = transformed.xz - uHip.xz; float r = max(length(v), .001); vec2 n = v / r;
-          float side = dot(leg, vec2(-n.y, n.x)), out_ = dot(leg, n) + .5 - side * side * .9;
-          transformed.xz += n * max(0., out_ - r) * smoothstep(0., .25, aSoft);
-        }
-        float sway = uSwing * abs(aSoft), cs = cos(sway), sn = sin(sway); transformed.xz = mat2(cs, -sn, sn, cs) * transformed.xz;
-        vBary = aBary; vH = (modelMatrix * vec4(transformed, 1.)).y;
-        float late = clamp(vH / 6.5, 0., 1.) * .55 + aSeed * .2;
-        float fly = 1. - smoothstep(late, late + .25, uBuild); vFly = fly;
-        float a = aSeed * 43. + fly * 5.;
-        transformed += vec3(cos(a), .7 + aSeed * 1.6, sin(a)) * fly * fly * (1.2 + aSeed * 2.4);
-        #include <project_vertex>`);
+    moveCloth(s);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uFrom, uTo, uScan; uniform vec3 uLine, uHot; varying vec3 vBary; varying float vH, vFly;`)
