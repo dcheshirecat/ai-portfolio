@@ -824,7 +824,7 @@ let pendingChartGrid = null; // {rows, cols, cells} for new pdf-imported chart
 let pendingChartSource = null; // 'image' | 'grid' | null (untouched)
 let fixChartMode = false;
 let patternView = false; // false = raw view: each cell shows its own row's real yarn color, X marks dc stitches. true = pattern view: shows the FINISHED piece's effective color per cell (a dc "spike" stitch's color covers the cell directly below it), still using real yarn colors — never a separate fixed palette, since that just re-derives color from stitch-type again.
-let gridCellSize = 10; // px, adjustable via zoom buttons
+let gridCellSize = 2; // demo: opens zoomed out, so the whole picture shows. px, adjustable via zoom buttons
 let settings = { windowedView: false, windowSize: 10, accentColor: '#e94560' }; // app-wide viewing preferences
 const STITCH_WINDOW = 10; // default "N stitches at a time" view width, in columns
 const DEFAULT_ACCENT = '#e94560';

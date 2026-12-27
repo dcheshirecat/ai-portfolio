@@ -41,7 +41,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #top .in{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;min-height:min(100svh,900px);column-gap:24px}
 nav{grid-area:1/1/2/3;display:flex;flex-wrap:wrap;gap:0 26px;padding-top:14px;z-index:2}
 nav a{padding:10px 0;text-decoration:none;font-weight:500}nav a:hover{text-decoration:underline}
-nav a:first-child{margin-right:auto;font-weight:600}
 .hello{grid-area:2/1;align-self:center;display:grid;gap:24px;padding-block:24px 64px}
 #stage{grid-area:1/2/3/3;position:relative;min-height:520px;margin-right:calc(max(5vw,18px)*-1)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#stage canvas:active{cursor:grabbing}
@@ -137,14 +136,14 @@ footer{background:var(--ice);color:#1f0e1c}
 }
 @media(max-width:900px){.trio{grid-template-columns:minmax(0,1fr);gap:72px}.trio article{display:grid;grid-template-rows:none;grid-row:auto}}
 @media(max-width:620px){.duo{grid-template-columns:minmax(0,1fr);gap:48px}}
-@media(max-width:480px){nav{gap:0 18px}nav a:first-child{width:100%}.seg button{padding:0 12px}.cards{gap:8px}.cards button{font-size:15px;min-height:120px}.weigh div{grid-template-columns:minmax(0,1fr);gap:6px}.weigh i{white-space:normal}.weigh span{flex:none}.bar div{padding:14px 10px;font-size:15px;line-height:1.4}}
+@media(max-width:480px){nav{gap:0 18px}.seg button{padding:0 12px}.cards{gap:8px}.cards button{font-size:15px;min-height:120px}.weigh div{grid-template-columns:minmax(0,1fr);gap:6px}.weigh i{white-space:normal}.weigh span{flex:none}.bar div{padding:14px 10px;font-size:15px;line-height:1.4}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
 <header class="band" id="top"><div class="in">
-  <nav aria-label="Main"><a href="#top">Daniel Wolfson Landau</a><a href="#needs">Problems solved</a><a href="#tiella">Game</a><a href="#tigrinya">Apps</a><a href="#rules">How I work</a><a href="#contact">Contact</a></nav>
+  <nav aria-label="Main"><a href="#needs">Problems solved</a><a href="#tiella">Game</a><a href="#tigrinya">Apps</a><a href="#rules">How I work</a><a href="#contact">Contact</a></nav>
   <div class="hello">
     <h1>I design with AI, then I check its work</h1>
     <p class="lead txt">I’m Daniel, a graphic designer in Tel Aviv. I direct AI to build apps, games and websites, and I decide what is good enough to keep.</p>
@@ -253,8 +252,8 @@ footer{background:var(--ice);color:#1f0e1c}
       <div class="demo" data-app="chores" data-name="Chore Champion"><div class="screen"><video src="chores.mp4" poster="chores-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Chore Champion: ticking off two chores, adding a new one with its own emoji and color, and finding it on the calendar."></video></div></div></article>
     <article><div class="txt"><div><h3>Cross Stitch Studio</h3><p>Turns a picture into a chart you can stitch from. Open Pattern Creator and choose a photo, or open the sample made from one of my illustrations.</p></div></div>
       <div class="demo" data-app="cross-stitch" data-name="Cross Stitch Studio"><div class="screen"><video src="cross-stitch.mp4" poster="cross-stitch-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Cross Stitch Studio: an illustration becomes a chart of 80 by 119 stitches, shown as symbols, colors and stitches."></video></div></div></article>
-    <article><div class="txt"><div><h3>Mosaic Tracker</h3><p>Turns a picture into a two-color mosaic crochet chart, then keeps count of your row and stitch. A whale blanket is ready under My Projects.</p></div></div>
-      <div class="demo" data-app="mosaic" data-name="Mosaic Tracker"><div class="screen"><video src="mosaic.mp4" poster="mosaic-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Mosaic Tracker: a whale drawing becomes a two-color crochet chart, then rows and stitches are counted."></video></div></div></article>
+    <article><div class="txt"><div><h3>Mosaic Tracker</h3><p>Turns a picture into a two-color mosaic crochet chart, then keeps count of your row and stitch. A sleeping cat blanket, half finished, is ready under My Projects.</p></div></div>
+      <div class="demo" data-app="mosaic" data-name="Mosaic Tracker"><div class="screen"><video src="mosaic.mp4" poster="mosaic-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Mosaic Tracker: a picture of a sleeping cat becomes a two-color crochet chart, then rows and stitches are counted."></video></div></div></article>
   </div>
 </div></section>
 
