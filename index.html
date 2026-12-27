@@ -120,10 +120,6 @@ nav a:first-child{margin-right:auto;font-weight:600}
 .cmp:focus-within{outline:3px solid #1f0e1c;outline-offset:3px}
 .ch{display:grid;gap:14px;margin-top:8px}.ch li{padding-top:14px;border-top:2px solid #1f0e1c}
 
-/* Cabinet */
-#cabinet .pair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
-#cabinet img{width:100%;height:auto;border-radius:6px}
-
 /* Rules */
 #rules{background:var(--paper);color:#1f0e1c}
 .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 72px;margin-top:clamp(36px,4vw,60px)}
@@ -137,7 +133,7 @@ footer{background:var(--ice);color:#1f0e1c}
 @media(max-width:820px){
  #top .in{grid-template-columns:minmax(0,1fr);grid-template-rows:none;min-height:0}nav,.hello,#stage{grid-area:auto}.hello{padding-block:26px 0;gap:18px}
  #stage{margin-inline:calc(max(5vw,18px)*-1);height:min(74svh,620px)}
- .head,.pair,#jar .pair,#cabinet .pair,.rules,.fix li{grid-template-columns:minmax(0,1fr)}
+ .head,.pair,#jar .pair,.rules,.fix li{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:900px){.trio{grid-template-columns:minmax(0,1fr);gap:72px}.trio article{display:grid;grid-template-rows:none;grid-row:auto}}
 @media(max-width:620px){.duo{grid-template-columns:minmax(0,1fr);gap:48px}}
@@ -190,11 +186,11 @@ footer{background:var(--ice);color:#1f0e1c}
     <li><b>Daniel</b><h3>Paint</h3><p>Colored directly on the model in Procreate.</p></li>
     <li><b>Daniel</b><h3>Rig</h3><p>Given a skeleton with Grab3D’s auto-rigger and its free animation clips.</p></li>
     <li class="ai"><b>Claude</b><h3>Bring into the game</h3><p>Wired up in Unity, so Tiella walks when moving and waves or jumps in reaction to events.</p></li>
-    <li class="ai"><b>Claude</b><h3>Repair for the web</h3><p>The auto-rigger had tied the skirt to the shins, so it tore with each step. The skirt now hangs from the hips and reacts to the legs. Hidden geometry is gone and soft shadows are baked in.</p></li>
+    <li class="ai"><b>Claude</b><h3>Repair for the web</h3><p>The auto-rigger had tied the skirt to the shins, so it tore with each step. The skirt now hangs from the hips and reacts to the legs. Hidden geometry is gone, soft shadows are baked in, and her nose and face have more depth.</p></li>
   </ol>
   <div class="weigh" role="group" aria-label="Size of the 3D model before and after">
     <div><p>Game model</p><i><span style="width:72%"></span>15.6 MB</i></div>
-    <div class="now"><p>On this page</p><i><span style="width:3%"></span>0.6 MB, with 36,450 triangles instead of 107,010</i></div>
+    <div class="now"><p>On this page</p><i><span style="width:3%"></span>0.7 MB, with 49,135 triangles instead of 107,010</i></div>
   </div>
 </div></section>
 
@@ -259,18 +255,6 @@ footer{background:var(--ice);color:#1f0e1c}
       <div class="demo" data-app="cross-stitch" data-name="Cross Stitch Studio"><div class="screen"><video src="cross-stitch.mp4" poster="cross-stitch-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Cross Stitch Studio: an illustration becomes a chart of 80 by 119 stitches, shown as symbols, colors and stitches."></video></div></div></article>
     <article><div class="txt"><div><h3>Mosaic Tracker</h3><p>Turns a picture into a two-color mosaic crochet chart, then keeps count of your row and stitch. A whale blanket is ready under My Projects.</p></div></div>
       <div class="demo" data-app="mosaic" data-name="Mosaic Tracker"><div class="screen"><video src="mosaic.mp4" poster="mosaic-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Mosaic Tracker: a whale drawing becomes a two-color crochet chart, then rows and stitches are counted."></video></div></div></article>
-  </div>
-</div></section>
-
-<section class="band" id="cabinet"><div class="in pair">
-  <a href="https://dcheshirecat.github.io/" target="_blank" rel="noopener"><img src="cabinet.jpg" width="1200" height="630" alt="My design portfolio: a blue illustrated cabinet with four colorful doors on a yellow background."></a>
-  <div>
-    <h2>My design portfolio is a cabinet you can walk into</h2>
-    <div class="txt" style="margin:22px 0 26px">
-      <p>Each door opens into a room: logos in a sign painter’s workshop, posters on a city street at night, apps on arcade machines and illustrations in a greenhouse.</p>
-      <p>I set the concept, style and structure, and developed the illustrations and code with Claude.</p>
-    </div>
-    <a class="btn" href="https://dcheshirecat.github.io/" target="_blank" rel="noopener">Open the cabinet</a>
   </div>
 </div></section>
 
