@@ -60,7 +60,7 @@ button:disabled{opacity:.4;cursor:default}
 body.tpb{padding-bottom:84px}
 #bdg{touch-action:none;display:block;max-width:100%}.tbsw{height:36px;border:2px solid var(--fg);width:100%}.brs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.brs button{width:44px;height:36px;border:2px solid var(--bd);padding:0}.brs button.on{border-color:var(--ac);outline:2px solid var(--ac)}
 #spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:210px;overflow:auto;margin-top:6px}.lbt.on{outline:2px solid var(--ac)}#spdt>summary{cursor:pointer;padding:6px 0}
-</style></head><body>
+</style><link rel="stylesheet" href="studio.css"></head><body>
 <div id="home" class="scr">
 <div class="bar"><span style="width:44px"></span><b style="font-size:18px">Cross Stitch Studio</b><button class="s" data-go="set" aria-label="Settings" style="font-size:20px;width:44px">⚙</button></div>
 <style>.hc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-top:12px}.hi{font-size:34px;width:44px;text-align:center}.ht{flex:1}.ht b{font-size:17px;display:block}.ht small{display:block;color:var(--mut);margin-top:3px;font-size:13px}.ar{color:var(--mut);font-size:20px}.row label.btn{color:var(--acf);flex:none;display:inline-block;font-size:15px}.hero{text-align:center;margin:18px 0 8px}.hero div{font-size:56px}.hero h1{color:var(--ac);font-size:28px;margin:4px 0}.hero p{color:var(--mut);margin:0}</style>
@@ -371,7 +371,7 @@ const sk=q=>Math.max(1,Math.ceil(q*4.8*(25.4/S.count)*(S.str||2)*1.2/48000));
 function drawChart(cv,c0,r0,c1,r1,z,m,sd,hf,vp){
  const gu=24,W=c1-c0,H=r1-r0,w=S.w,bl=j=>DEL[j]||(hf&&HID.has(P[G[j]].c));const ox=vp?vp.ox:0,oy=vp?vp.oy:0,cw=vp?vp.vw:gu+W*z,ch=vp?vp.vh:gu+H*z,pw=Math.round(cw*K),ph=Math.round(ch*K);if(cv.width!==pw)cv.width=pw;if(cv.height!==ph)cv.height=ph;cv.style.width=cw+'px';cv.style.height=ch+'px';const x=cv.getContext('2d');x.setTransform(K,0,0,K,0,0);
  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.textAlign='center';x.textBaseline='middle';
- for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const i=r*w+c,p=P[G[i]],X=gu+(c-c0)*z-ox,Y=gu+(r-r0)*z-oy;if(bl(i))continue;const pq=PQ&&PQ[i]||0,pbp=pq?P[PG[i]]:null,phb=pq&&hf&&HID.has(pbp.c);
+ for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const i=r*w+c,p=P[G[i]],X=gu+(c-c0)*z-ox,Y=gu+(r-r0)*z-oy;if(bl(i))continue;if(vp&&sd&&!(PQ&&PQ[i])&&window.STUDIO_CELL&&cur==='work'&&m==='sym'){STUDIO_CELL(x,p,X,Y,z,D[i],K);continue}const pq=PQ&&PQ[i]||0,pbp=pq?P[PG[i]]:null,phb=pq&&hf&&HID.has(pbp.c);
   if(pq&&m==='real'){drawPR(x,X,Y,z,pq,p,pbp,phb)}
   else if(m==='real'&&z>=6){x.fillStyle='#f2ead8';x.fillRect(X,Y,z,z);x.lineCap='round';const a=hx(p.h),dk='rgb('+a.map(v=>Math.round(v*.6))+')',hl='rgb('+a.map(v=>Math.min(255,v+60))+')',e=z*.17;
   [[X+e,Y+z-e,X+z-e,Y+e],[X+e,Y+e,X+z-e,Y+z-e]].forEach(l=>[[dk,.34],[p.h,.24],[hl,.07]].forEach(([c,k])=>{x.strokeStyle=c;x.lineWidth=z*k;x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3]);x.stroke()}))}
@@ -1583,4 +1583,5 @@ function pxOp(o){const N=G0.length;if(!o||!o.i||S.w*S.h!==N)return;let idx=o.i;
  tools();
 })();
 </script>
+<script src="studio.js"></script>
 </body></html>

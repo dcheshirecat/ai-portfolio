@@ -31,7 +31,7 @@ export async function start(stage, onReady) {
   map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
 
   const u = {
-    uFrom: { value: 0 }, uTo: { value: 0 }, uScan: { value: calm ? 9 : 0 }, uBuild: { value: calm ? 1 : 0 }, uSwing: { value: 0 }, uLeg: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, uHip: { value: new THREE.Vector3() },
+    uFrom: { value: 0 }, uTo: { value: 0 }, uScan: { value: calm ? 9 : 0 }, uBuild: { value: calm ? 1 : 0 }, uSwing: { value: 0 }, uTime: { value: 0 }, uRing: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) }, uLeg: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, uHip: { value: new THREE.Vector3() },
     uLine: { value: new THREE.Color('#b5e6f2') }, uHot: { value: new THREE.Color('#ff6a1f') },
   };
   let head = null, body = null; const legs = []; const rest = new THREE.Quaternion();
@@ -42,6 +42,7 @@ export async function start(stage, onReady) {
     const bone = n => o.skeleton.bones.find(b => b.name === n || b.name === n.replace('.', ''));
     for (const s of ['.L', '.R']) legs.push(bone('upperLeg' + s), bone('lowerLeg' + s), bone('foot' + s));
     legs.push(bone('hips'));
+    findRings(o.geometry, u.uRing.value);
     o.geometry = explode(o.geometry, o);
     o.material = material(map, u); o.castShadow = o.receiveShadow = true;
     o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
@@ -94,7 +95,7 @@ export async function start(stage, onReady) {
     const was = yaw; yaw += (aim - yaw) * k; soft.x += (look.x - soft.x) * k; soft.y += (look.y - soft.y) * k;
     turn.rotation.y = yaw;
     if (dt) { // hair and skirt lag behind a turn, then settle like a spring
-      time += dt; speed += (-(yaw - was) / dt * 9 - swing * 60 - speed * 7) * dt; swing = THREE.MathUtils.clamp(swing + speed * dt, -.45, .45);
+      time += dt; u.uTime.value = time; speed += (-(yaw - was) / dt * 9 - swing * 60 - speed * 7) * dt; swing = THREE.MathUtils.clamp(swing + speed * dt, -.45, .45);
       u.uSwing.value = swing + (now === clips.walk ? .035 : .012) * Math.sin(time * (now === clips.walk ? 6 : 1.6));
     }
     if (head) { // the head follows the pointer while the body faces the visitor
@@ -132,6 +133,14 @@ export async function start(stage, onReady) {
   onReady(api);
 }
 
+// The centre of each of the five bangles, which float and tilt around the arm on their own
+function findRings(g, out) {
+  const p = g.attributes.position, id = g.attributes._ring; if (!id) return;
+  const box = out.map(() => new THREE.Box3()), at = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { const k = Math.round(id.getX(i) * 8); if (k) box[k - 1].expandByPoint(at.fromBufferAttribute(p, i)); }
+  box.forEach((b, i) => b.getCenter(out[i]));
+}
+
 // Separate every triangle, so each one can fly in and carry its own edge lines
 function explode(src, mesh) {
   const bones = mesh.skeleton.bones, at = new THREE.Vector3(), hang = new Float32Array(src.attributes.position.count);
@@ -156,7 +165,20 @@ function explode(src, mesh) {
 function moveCloth(s) {
   s.vertexShader = s.vertexShader
     .replace('#include <common>', `#include <common>
+      attribute float _ring; uniform vec3 uRing[5]; uniform float uTime; varying vec3 vBind; varying vec4 vRing;
+      vec3 spin(vec3 p, float k) { // tilts a bangle like a slowly wobbling coin
+        float turn = uTime * (.75 + k * .09) + k * 1.9, tilt = .3; vec3 ax = vec3(0., cos(turn), sin(turn));
+        return p * cos(tilt) + cross(ax, p) * sin(tilt) + ax * dot(ax, p) * (1. - cos(tilt)); }
       attribute vec3 aBary; attribute float aSeed, aSoft, aHang; uniform float uBuild, uSwing; uniform vec3 uLeg[6], uHip; varying vec3 vBary; varying float vH, vFly;`)
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      if (_ring > .06) objectNormal = spin(objectNormal, floor(_ring * 8. + .5));`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBind = position; vRing = vec4(0.);
+      if (_ring > .06) {
+        float k = floor(_ring * 8. + .5); vec3 c = uRing[int(k) - 1], off = position - c;
+        vRing = vec4(k, off.y, off.z, 1.);
+        transformed = c + spin(off, k); transformed.x += .005 * sin(uTime * 1.1 + k * 1.3);
+      }`)
     .replace('#include <project_vertex>', `
       if (aSoft > 0.) transformed.y = mix(transformed.y, aHang, min(1., aSoft * 1.6) * .85); // the hem keeps hanging when the hips tilt
       if (aSoft > 0.) for (int i = 0; i < 6; i += 3) {
@@ -182,10 +204,46 @@ function material(map, u) {
     moveCloth(s);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
+        varying vec3 vBind; varying vec4 vRing; uniform vec3 uRing[5]; uniform float uTime;
+        // Position on the sculpt itself, in its own units, so detail stays put while she moves
+        vec3 spot() { return vBind * 3.415 + vec3(.055, 3.21, -.35); }
+        // Cloth and hair relief: folds in the skirt, gathers above the sash, wraps in the sash, strands in the hair
+        float relief(vec3 p, float blue, float sash, float hair) {
+          float a = atan(p.x - .05, p.z + .42), h = 0.;
+          float low = smoothstep(3.45, 1.5, p.y), w = a + .10 * sin(p.y * 1.3 + a * 2.);
+          if (p.y < 3.95) h += blue * low * (.030 * sin(w * 9.) + .013 * sin(w * 17. + 1.3));
+          else h += blue * (.011 * smoothstep(4.65, 4.1, p.y) * sin(a * 24. + sin(a * 5.) * 1.5) + .006 * smoothstep(4.75, 5.05, p.y) * sin((p.y + .32 * (p.x - .05) * (p.x - .05)) * 62.));
+          h += sash * .008 * sin(p.y * 27. + sin(a * 2.) * 1.6 + a * 2.);
+          h += hair * .0035 * (sin(a * 58. + p.y * 5. + sin(p.y * 7.) * 1.5) + .6 * sin(a * 97. - p.y * 9.));
+          return h;
+        }
         uniform float uFrom, uTo, uScan; uniform vec3 uLine, uHot; varying vec3 vBary; varying float vH, vFly;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float mode = vH < uScan ? uTo : uFrom;
-        if (mode < 1.5) diffuseColor.rgb = vec3(.62, .47, .43);`)
+        if (mode < 1.5) diffuseColor.rgb = vec3(.62, .47, .43);
+        else if (vRing.w > .5) diffuseColor.rgb = vec3(.03, .012, .02);
+        vec3 pt = spot(), ink = mode > 1.5 ? diffuseColor.rgb : texture2D(map, vMapUv).rgb;
+        float isBlue = smoothstep(1.15, 1.5, ink.b / max(ink.r, .001)) * step(.25, ink.b) * step(pt.y, 5.35) * (1. - vRing.w);
+        float isSash = smoothstep(4., 8., ink.r / max(ink.b, .001)) * step(pt.y, 4.6) * (1. - vRing.w);
+        float isHair = (1. - smoothstep(.03, .09, max(ink.r, ink.g))) * step(5., pt.y) * step(ink.b, ink.r * 2.) * (1. - vRing.w);
+        float isSkin = smoothstep(1.12, 1.35, ink.r / max(ink.b, .001)) * step(.35, ink.b) * (1. - vRing.w);
+        float fold = relief(pt, isBlue, isSash, isHair);
+        if (mode > 1.5) {
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.86, .93, 1.02), isBlue * smoothstep(0., -.035, fold)); // colder in the folds
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .016, .018), isHair * .8);
+          float u = abs(pt.x - .055);
+          if (pt.z > -.42 && pt.y > 5.4) { // makeup: blush, a warm nose tip and lash lines
+            vec2 ck = vec2(u - .20, pt.y - 5.79) / vec2(.085, .065), ns = vec2(u, pt.y - 5.745) / vec2(.05, .035);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .30, .25), isSkin * (.30 * exp(-dot(ck, ck)) + .16 * exp(-dot(ns, ns))));
+            float du = (u - .155) / .088, lid = 5.932 + .040 * (1. - du * du) + max(0., du) * .012;
+            float lash = smoothstep(.0085, .003, abs(pt.y - lid)) * smoothstep(1.08, .85, abs(du));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.035, .014, .016), lash * .9);
+          }
+        }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), rx = cross(sy, normal), ry = cross(normal, sx); float dt = dot(sx, rx);
+          float calmEdge = 1. - smoothstep(.02, .12, fwidth(isBlue) + fwidth(isSash) + fwidth(isHair)); // no relief across a colour border
+          vec3 gr = calmEdge * sign(dt) * (dFdx(fold) * rx + dFdy(fold) * ry); normal = normalize(abs(dt) * normal - gr); }`)
       // Baked soft shadows, warm in the creases instead of grey
       .replace('#include <color_fragment>', `
         diffuseColor.rgb *= mix(vec3(.36, .17, .22), vec3(1.), smoothstep(.02, .72, vColor.r));`)
@@ -193,12 +251,24 @@ function material(map, u) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         if (mode > 1.5) {
           vec3 t = texture2D(map, vMapUv).rgb; float hi = max(t.r, max(t.g, t.b)), lo = min(t.r, min(t.g, t.b));
-          if (hi < .16) { roughnessFactor = .38; diffuseColor.rgb *= .62; }
+          if (hi < .16) roughnessFactor = .36;
+          roughnessFactor = mix(roughnessFactor, .56, isSkin);
           if (t.b > t.r * 4.) roughnessFactor = .12;
         }`)
       .replace('#include <opaque_fragment>', `
         float glow = exp(-abs(vH - uScan) * 9.) * step(uScan, 7.) * step(.001, abs(uTo - uFrom));
         diffuseColor.a = 1.;
+        float edge = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+        if (mode > 1.5) {
+          outgoingLight += isSkin * edge * vec3(.30, .09, .06) + isBlue * edge * vec3(.10, .16, .20); // light through skin, sheen on cloth // enchanted bangles: embers run around each one and light the arm beneath
+          if (vRing.w > .5) {
+            float run = cos(atan(vRing.z, vRing.y) - uTime * 1.3 - vRing.x * 1.7) * .5 + .5;
+            outgoingLight += uHot * (.22 + 1.5 * pow(run, 5.)) + vec3(1., .75, .4) * pow(run, 24.) * .8;
+          } else if (vBind.x > .45 && vBind.x < .8 && vBind.y > .38) {
+            float near = 0.; for (int i = 0; i < 5; i++) { float q = (vBind.x - uRing[i].x) / .013; near += exp(-q * q); }
+            outgoingLight += uHot * near * .13;
+          }
+        }
         if (mode < .5) {
           vec3 w = fwidth(vBary), e = smoothstep(vec3(0.), w * 1.15, vBary);
           float line = 1. - min(e.x, min(e.y, e.z));
