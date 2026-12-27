@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daniel Wolfson Landau, AI work</title>
+<meta name="claude:search" content="A designer's portfolio about building with AI. A live 3D character can be turned, animated and switched between wireframe, clay and paint. Five real apps can be used right on the page, for language learning, budgeting, chores, cross stitch and crochet, each with a video and the problem it solves. Dark plum, ice blue and orange with wide lettering. Also known as an AI design portfolio or case study website.">
+<meta name="description" content="Daniel Wolfson Landau is a graphic designer who builds apps, games and websites with AI. Use five of the apps right on the page.">
+<link rel="canonical" href="https://dcheshirecat.github.io/ai-portfolio/">
+<meta property="og:url" content="https://dcheshirecat.github.io/ai-portfolio/">
+<meta property="og:image" content="https://dcheshirecat.github.io/ai-portfolio/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Daniel Wolfson Landau, AI work">
+<meta property="og:description" content="Apps, a game character and websites, designed by a person and built with AI.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Noto+Sans+Ethiopic:wght@500;600&display=swap">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:dark;--plum:#1f0e1c;--plum2:#32182d;--ice:#b5e6f2;--hot:#ff6a1f;--paper:#fbf4ef}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--plum);color:var(--paper);font:17px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2{font-weight:600;font-stretch:125%;line-height:1.05;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(34px,4.1vw,56px)}h2{font-size:clamp(30px,3.7vw,50px)}
+h3{font-size:19px;font-weight:600;line-height:1.3}
+a{color:inherit;text-underline-offset:4px}img,video{display:block;max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.band{padding-block:clamp(56px,8vw,120px);padding-inline:max(5vw,18px)}
+.in{max-width:1240px;margin:auto}
+.txt{display:grid;gap:16px;max-width:62ch;text-wrap:pretty}
+.lead{font-size:clamp(18px,1.6vw,21px);line-height:1.5}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:6px;background:var(--hot);color:#1f0e1c;font-weight:600;text-decoration:none;border:0}
+.btn.line{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+
+/* First screen */
+#top{position:relative;padding-block:0;display:grid;background:var(--plum)}
+#top .in{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;min-height:min(100svh,900px);column-gap:24px}
+nav{grid-area:1/1/2/3;display:flex;flex-wrap:wrap;gap:0 26px;padding-top:14px;z-index:2}
+nav a{padding:10px 0;text-decoration:none;font-weight:500}nav a:hover{text-decoration:underline}
+nav a:first-child{margin-right:auto;font-weight:600}
+.hello{grid-area:2/1;align-self:center;display:grid;gap:24px;padding-block:24px 64px}
+#stage{grid-area:1/2/3/3;position:relative;min-height:520px;margin-right:calc(max(5vw,18px)*-1)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#stage canvas:active{cursor:grabbing}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--ice)}
+#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ctl{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:none}
+.seg{display:flex;padding:4px;border-radius:9px;background:#140811e6;pointer-events:auto}
+.seg button{min-height:44px;padding:0 16px;border:0;border-radius:6px;background:none;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ice);color:#1f0e1c}
+[hidden]{display:none!important}
+
+/* Tiella */
+#tiella{background:var(--plum2)}
+.head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 72px;align-items:start}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:clamp(40px,5vw,72px)}
+.steps li{border-top:6px solid var(--hot);padding:18px 20px 0 0}.steps li.ai{border-color:var(--ice)}
+.steps b{display:block;color:var(--hot);font-weight:600}.steps .ai b{color:var(--ice)}
+.steps h3{margin:2px 0 8px}.steps p{font-size:16px;line-height:1.5}
+.weigh{display:grid;gap:14px;margin-top:clamp(40px,5vw,64px)}
+.weigh div{display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;gap:16px}
+.weigh span{display:block;height:44px;background:var(--hot)}.weigh .now span{background:var(--ice)}
+.weigh i{font-style:normal;display:flex;align-items:center;gap:14px;font-weight:600;white-space:nowrap}
+
+/* The problems */
+#needs{background:var(--paper);color:#1f0e1c}
+.fix{margin-top:clamp(36px,4vw,60px)}
+.fix li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 72px;padding-block:26px;border-top:2px solid #1f0e1c}
+.fix h3{font-size:clamp(21px,2.1vw,28px);line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+.fix p{max-width:54ch}
+
+/* A phone that plays a video or runs the real app */
+.demo{display:grid;gap:14px;justify-items:center}
+.screen{position:relative;width:min(100%,320px);aspect-ratio:360/780;border:7px solid #1f0e1c;border-radius:30px;overflow:hidden;background:#1f0e1c}
+#everyday .screen{border-color:#0f060d}
+.screen video{width:100%;height:100%;object-fit:cover}
+.screen iframe{position:absolute;left:0;top:0;width:360px;height:780px;border:0;transform-origin:0 0;background:#fff}
+.demo .seg{color:var(--paper);background:#1f0e1c}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;font-size:16px}
+.links a,.links button{padding:8px 0;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
+
+/* Three everyday apps */
+#everyday{background:var(--plum2)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;margin-top:clamp(40px,5vw,72px)}
+.trio article{display:grid;grid-template-rows:subgrid;grid-row:span 2;gap:26px}
+.trio h3{font-size:26px;letter-spacing:-.015em;margin-bottom:10px}
+
+/* Learn Tigrinya */
+#tigrinya{background:var(--ice);color:#1f0e1c;color-scheme:light}
+.pair{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:48px 80px;align-items:center}
+.phone{width:min(100%,320px);height:auto;margin-inline:auto;border-radius:30px;border:7px solid #1f0e1c;background:#1f0e1c}
+.game{margin-top:36px}
+.game>p{font-weight:600;font-size:19px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.cards button{display:grid;gap:6px;align-content:center;min-height:138px;padding:14px 8px;border:0;border-radius:6px;background:#fff;text-align:center}
+.cards button:hover:enabled{background:#1f0e1c;color:#fff}.cards button:disabled{cursor:default;color:#1f0e1c}
+.cards strong{font:600 clamp(22px,2.7vw,34px)/1.2 "Noto Sans Ethiopic",Archivo,sans-serif;overflow-wrap:anywhere}
+.cards .bad{background:var(--hot)}.cards .meh{opacity:.5}
+.game #say{min-height:3.2em;max-width:56ch;margin-bottom:12px;font-size:17px;font-weight:400}
+.proof{margin-top:clamp(48px,6vw,88px)}
+.bar{display:grid;grid-template-columns:72fr 103fr;margin-top:22px}
+.bar div{padding:16px 16px 18px;background:#1f0e1c;color:#fff}.bar div+div{background:#fff;color:#1f0e1c}
+.bar b{display:block;font-size:clamp(34px,5vw,68px);line-height:1;font-weight:600;font-stretch:125%;letter-spacing:-.03em;margin-bottom:8px}
+.note{margin-top:16px;max-width:70ch}
+
+/* Money Jar */
+#jar{background:var(--hot);color:#1f0e1c}
+#jar .pair{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+.duo figcaption{margin-bottom:12px;font-weight:600;text-align:center}
+.cmp{position:relative;width:min(100%,320px);margin-inline:auto;aspect-ratio:360/780;border-radius:30px;border:7px solid #1f0e1c;overflow:hidden;background:#1f0e1c;--at:50%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp img+img{clip-path:inset(0 0 0 var(--at))}
+.cmp::after{content:"";position:absolute;inset-block:0;left:var(--at);width:4px;margin-left:-2px;background:#fff}
+.cmp svg{position:absolute;z-index:1;top:50%;left:var(--at);width:48px;margin:-24px;pointer-events:none}
+.cmp input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.cmp:focus-within{outline:3px solid #1f0e1c;outline-offset:3px}
+.ch{display:grid;gap:14px;margin-top:8px}.ch li{padding-top:14px;border-top:2px solid #1f0e1c}
+
+/* Cabinet */
+#cabinet .pair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+#cabinet img{width:100%;height:auto;border-radius:6px}
+
+/* Rules */
+#rules{background:var(--paper);color:#1f0e1c}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 72px;margin-top:clamp(36px,4vw,60px)}
+.rules h3{font-size:clamp(21px,2.1vw,28px);line-height:1.25;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+.rules p{margin-top:10px;max-width:52ch}
+
+footer{background:var(--ice);color:#1f0e1c}
+.mail{display:inline-block;margin:6px 0 26px;font-size:clamp(20px,2.7vw,34px);font-weight:600;font-stretch:112%;letter-spacing:-.02em;overflow-wrap:anywhere;text-decoration-thickness:3px}
+
+@media(max-width:1000px){.steps{grid-template-columns:minmax(0,1fr);gap:26px}.steps li{border-top:0;border-left:6px solid var(--hot);padding:0 0 0 18px}.steps li.ai{border-color:var(--ice)}}
+@media(max-width:820px){
+ #top .in{grid-template-columns:minmax(0,1fr);grid-template-rows:none;min-height:0}nav,.hello,#stage{grid-area:auto}.hello{padding-block:26px 0;gap:18px}
+ #stage{margin-inline:calc(max(5vw,18px)*-1);height:min(74svh,620px)}
+ .head,.pair,#jar .pair,#cabinet .pair,.rules,.fix li{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){.trio{grid-template-columns:minmax(0,1fr);gap:72px}.trio article{display:grid;grid-template-rows:none;grid-row:auto}}
+@media(max-width:620px){.duo{grid-template-columns:minmax(0,1fr);gap:48px}}
+@media(max-width:480px){nav{gap:0 18px}nav a:first-child{width:100%}.seg button{padding:0 12px}.cards{gap:8px}.cards button{font-size:15px;min-height:120px}.weigh div{grid-template-columns:minmax(0,1fr);gap:6px}.weigh i{white-space:normal}.weigh span{flex:none}.bar div{padding:14px 10px;font-size:15px;line-height:1.4}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="band" id="top"><div class="in">
+  <nav aria-label="Main"><a href="#top">Daniel Wolfson Landau</a><a href="#needs">Problems solved</a><a href="#tiella">Game</a><a href="#tigrinya">Apps</a><a href="#rules">How I work</a><a href="#contact">Contact</a></nav>
+  <div class="hello">
+    <h1>I design with AI, then I check its work</h1>
+    <p class="lead txt">I’m Daniel, a graphic designer in Tel Aviv. I direct AI to build apps, games and websites, and I decide what is good enough to keep.</p>
+    <div class="row"><a class="btn" href="#tigrinya">Try the apps</a><a class="btn line" href="#contact">Get in touch</a></div>
+    <p>This is Tiella, a character I sculpted and painted for my game. Drag to turn the model, or see how it’s built.</p>
+  </div>
+  <div id="stage">
+    <p id="wait" role="status">Loading the 3D model</p>
+    <div class="ctl" id="ctl" hidden>
+      <div class="seg" role="group" aria-label="View" data-k="view"><button id="v-mesh" data-v="mesh" aria-pressed="false">Mesh</button><button id="v-clay" data-v="clay" aria-pressed="false">Clay</button><button id="v-paint" data-v="paint" aria-pressed="true">Paint</button></div>
+      <div class="seg" role="group" aria-label="Movement" data-k="move"><button id="m-idle" data-v="idle" aria-pressed="true">Idle</button><button id="m-walk" data-v="walk" aria-pressed="false">Walk</button><button id="m-wave" data-v="wave" aria-pressed="false">Wave</button></div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section class="band" id="needs"><div class="in">
+  <div class="head"><h2>I look for what isn’t working, then I fix it</h2>
+  <p class="lead txt">Most of my projects started with something that bothered me or got in my way. AI lets me take the answer all the way to a working product.</p></div>
+  <ul class="fix">
+    <li><h3>I needed help staying focused on my daily tasks</h3><p>I built <a href="#everyday">Chore Champion</a>, which sorts chores into today, tomorrow and the days after. Each one repeats on its own days and can send a reminder.</p></li>
+    <li><h3>I wanted to speak with my local community, and then I found my app was teaching wrong words</h3><p>I didn’t stop at fixing the words I could see. Now every word in <a href="#tigrinya">Learn Tigrinya</a> needs a published source, or the app fails its own check.</p></li>
+    <li><h3>My first budgeting app was accurate, but it felt like filling in forms</h3><p>I rebuilt <a href="#jar">Money Jar</a> around the question people ask before they buy something: how much can I still spend?</p></li>
+    <li><h3>A photo doesn’t tell you which threads to buy or where each stitch goes</h3><p><a href="#everyday">Cross Stitch Studio</a> turns any picture into a chart, matches it to real DMC thread colors and works out the finished size.</p></li>
+    <li><h3>The skirt on my game character tore with every step</h3><p>Hiding the tear would have been quick. We traced it to the cause instead: the automatic rig had tied the fabric to the shins. Now the skirt hangs from the hips and moves around the legs. Press Walk on <a href="#top">Tiella</a> to see it.</p></li>
+  </ul>
+</div></section>
+
+<section class="band" id="tiella"><div class="in">
+  <div class="head">
+    <h2>Tiella went from an iPad sculpt to a moving game character</h2>
+    <div class="txt">
+      <p class="lead">Seven Witches is a role-playing game I’m developing for Android and PC. Tiella is its first 3D character.</p>
+      <p>I write the story, make the art and decide how the game plays. Claude writes the code. The game began in 2D with card battles. I cut the cards, moved the world to 3D, and used Tiella to test whether the new process worked.</p>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b>Daniel</b><h3>Sculpt</h3><p>Modelled by hand in Nomad Sculpt on an iPad.</p></li>
+    <li><b>Daniel</b><h3>Paint</h3><p>Colored directly on the model in Procreate.</p></li>
+    <li><b>Daniel</b><h3>Rig</h3><p>Given a skeleton with Grab3D’s auto-rigger and its free animation clips.</p></li>
+    <li class="ai"><b>Claude</b><h3>Bring into the game</h3><p>Wired up in Unity, so Tiella walks when moving and waves or jumps in reaction to events.</p></li>
+    <li class="ai"><b>Claude</b><h3>Repair for the web</h3><p>The auto-rigger had tied the skirt to the shins, so it tore with each step. The skirt now hangs from the hips and reacts to the legs. Hidden geometry is gone and soft shadows are baked in.</p></li>
+  </ol>
+  <div class="weigh" role="group" aria-label="Size of the 3D model before and after">
+    <div><p>Game model</p><i><span style="width:72%"></span>15.6 MB</i></div>
+    <div class="now"><p>On this page</p><i><span style="width:3%"></span>0.6 MB, with 36,450 triangles instead of 107,010</i></div>
+  </div>
+</div></section>
+
+<section class="band" id="tigrinya"><div class="in">
+  <div class="pair">
+    <div>
+      <h2>An early version of my language app taught “he kills” as “he works”</h2>
+      <div class="txt" style="margin-top:22px">
+        <p class="lead">I built Learn Tigrinya with AI to connect with my local community. The words looked right, and some were badly wrong.</p>
+        <p>Try the app: the learner in it is close to hatching an elephant.</p>
+      </div>
+      <div class="game">
+        <p id="ask">Two of these are right. Which one is the mistake?</p>
+        <div class="cards" id="cards"></div>
+        <p id="say" role="status">These are real entries from the app, before and after checking.</p>
+        <button class="btn" id="next" style="background:#1f0e1c;color:#fff" hidden>Try another</button>
+      </div>
+    </div>
+    <div class="demo" data-app="tigrinya" data-name="Learn Tigrinya"><div class="screen"><video src="learn-tigrinya.mp4" poster="learn-tigrinya-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Learn Tigrinya: answering quiz questions to hatch an egg, then feeding a baby elephant."></video></div></div>
+  </div>
+  <div class="proof">
+    <h3>So now every one of the 180 words needs a source</h3>
+    <div class="bar">
+      <div><b>72</b>match the US Defense Language Institute’s Tigrinya course, with the same meaning</div>
+      <div><b>103</b>have their spelling confirmed in a published dictionary</div>
+    </div>
+    <p class="note">The other 5 are place names and foods, checked in an encyclopedia. The app shows each word’s source, and a word without one fails the automatic check. A native speaker still needs to review the dictionary words, because the scans I had only confirm spelling.</p>
+  </div>
+</div></section>
+
+<section class="band" id="jar"><div class="in pair">
+  <div>
+    <h2>The first Money Jar worked. The second one has a personality</h2>
+    <div class="txt" style="margin-top:22px">
+      <p class="lead">I wanted a budgeting app that was free, accurate and easy to understand. The first version did the sums, but it read like a stack of forms.</p>
+      <ul class="ch">
+        <li>The jar became a character. Its coins go down and its mood changes as you spend.</li>
+        <li>The first thing you see is how much fun money is left, and what that means per day.</li>
+        <li>The calendar shades each day by how much you spent.</li>
+        <li>Every savings goal gets a jar of its own, with confetti when it’s full.</li>
+      </ul>
+      <p>The app opens with sample data. Tap the pink plus and log something to watch the jar react.</p>
+    </div>
+  </div>
+  <div class="duo">
+    <figure><figcaption>Drag to compare old and new</figcaption>
+      <div class="cmp" id="cmp"><img src="money-jar-old.webp" alt="The first version: white cards on purple with a simple jar outline."><img src="money-jar-1.webp" alt="The redesign: a smiling jar of coins under a large amount, 393 shekels of fun money left.">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#fff"/><path d="M19 16l-8 8 8 8M29 16l8 8-8 8" fill="none" stroke="#1f0e1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input type="range" id="cut" min="0" max="100" value="50" aria-label="Show more of the old or new design"></div></figure>
+    <figure><figcaption>Watch or use the redesign</figcaption>
+      <div class="demo" data-app="money-jar" data-name="Money Jar"><div class="screen"><video src="money-jar.mp4" poster="money-jar-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Money Jar: logging spending, checking the calendar and filling a savings goal."></video></div></div></figure>
+  </div>
+</div></section>
+
+<section class="band" id="everyday"><div class="in">
+  <div class="head"><h2>Three more apps, for housework and handmade things</h2>
+  <p class="lead txt">These are the real apps running in your browser. Nothing you enter or upload leaves your device, and each one resets when you reload.</p></div>
+  <div class="trio">
+    <article><div class="txt"><div><h3>Chore Champion</h3><p>A tracker that keeps today’s chores apart from everything else. Tick one off, add your own with an emoji and color, then find it on the calendar.</p></div></div>
+      <div class="demo" data-app="chores" data-name="Chore Champion"><div class="screen"><video src="chores.mp4" poster="chores-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Chore Champion: ticking off two chores, adding a new one with its own emoji and color, and finding it on the calendar."></video></div></div></article>
+    <article><div class="txt"><div><h3>Cross Stitch Studio</h3><p>Turns a picture into a chart you can stitch from. Open Pattern Creator and choose a photo, or open the sample made from one of my illustrations.</p></div></div>
+      <div class="demo" data-app="cross-stitch" data-name="Cross Stitch Studio"><div class="screen"><video src="cross-stitch.mp4" poster="cross-stitch-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Cross Stitch Studio: an illustration becomes a chart of 80 by 119 stitches, shown as symbols, colors and stitches."></video></div></div></article>
+    <article><div class="txt"><div><h3>Mosaic Tracker</h3><p>Turns a picture into a two-color mosaic crochet chart, then keeps count of your row and stitch. A whale blanket is ready under My Projects.</p></div></div>
+      <div class="demo" data-app="mosaic" data-name="Mosaic Tracker"><div class="screen"><video src="mosaic.mp4" poster="mosaic-video.webp" muted loop playsinline controls preload="none" aria-label="Silent recording of Mosaic Tracker: a whale drawing becomes a two-color crochet chart, then rows and stitches are counted."></video></div></div></article>
+  </div>
+</div></section>
+
+<section class="band" id="cabinet"><div class="in pair">
+  <a href="https://dcheshirecat.github.io/" target="_blank" rel="noopener"><img src="cabinet.jpg" width="1200" height="630" alt="My design portfolio: a blue illustrated cabinet with four colorful doors on a yellow background."></a>
+  <div>
+    <h2>My design portfolio is a cabinet you can walk into</h2>
+    <div class="txt" style="margin:22px 0 26px">
+      <p>Each door opens into a room: logos in a sign painter’s workshop, posters on a city street at night, apps on arcade machines and illustrations in a greenhouse.</p>
+      <p>I set the concept, style and structure, and developed the illustrations and code with Claude.</p>
+    </div>
+    <a class="btn" href="https://dcheshirecat.github.io/" target="_blank" rel="noopener">Open the cabinet</a>
+  </div>
+</div></section>
+
+<section class="band" id="rules"><div class="in">
+  <div class="head"><h2>AI works better when it knows where to stop</h2>
+  <p class="lead txt">My projects carry written rules that Claude reads before it starts. These four come from my apps and games.</p></div>
+  <ul class="rules">
+    <li><h3>The art is mine</h3><p>In my games, Claude makes placeholders so I can test an idea. I draw and sculpt the final art.</p></li>
+    <li><h3>Don’t settle the story without me</h3><p>Claude can propose names, characters and plot, but nothing counts as final until I choose it.</p></li>
+    <li><h3>Every word needs a source</h3><p>If the app teaches it, it has to be traceable to a course, a dictionary or a reference.</p></li>
+    <li><h3>Ask before anything big</h3><p>Changes stay small enough for me to review. Large rewrites and deleted files need my approval first.</p></li>
+  </ul>
+</div></section>
+</main>
+
+<footer class="band" id="contact"><div class="in head">
+  <div><h2>I’m looking for a design role where AI is part of the work</h2></div>
+  <div>
+    <div class="txt"><p class="lead">I trained in graphic design at Shenkar College and interned at Enter Digital Studio. I work in English and Hebrew, both at native level.</p></div>
+    <a class="mail" id="mail" href="mailto:daniellandau19@gmail.com">daniellandau19@gmail.com</a>
+    <div class="row"><button class="btn" id="copy" style="background:#1f0e1c;color:#fff">Copy email</button><a class="btn line" href="https://www.linkedin.com/in/daniel-wolfson-landau-681595240" target="_blank" rel="noopener">LinkedIn</a><a class="btn line" href="https://dcheshirecat.github.io/Daniel-Wolfson-Landau-Resume.pdf" target="_blank" rel="noopener">Résumé</a></div>
+    <p style="margin-top:36px">I designed this site with Claude, which also wrote the code.</p>
+  </div>
+</div></footer>
+
+<script type="module">
+const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Spot the mistake. Every wrong entry comes from the app's own corrections log.
+const ROUNDS = [
+  { cards: [['ሰላም', 'hello'], ['ይቐትል', 'he works'], ['ክልተ', 'two']], bad: 1, why: 'ይቐትል means “he kills”. The app now teaches ይሰርሕ for “he works”.' },
+  { cards: [['ብርቱዕ', 'orange'], ['ጽቡቕ', 'good'], ['ሓደ', 'one']], bad: 0, why: 'ብርቱዕ means “strong”. The color orange is ብርቱኻናዊ.' },
+  { cards: [['የቐንየለይ', 'thank you'], ['ሰለስተ', 'three'], ['ሓጊዝካኒ', 'help me']], bad: 2, why: 'ሓጊዝካኒ means “you helped me”. To ask for help, you say ሓግዘኒ.' },
+];
+let round = 0;
+const deal = () => {
+  const r = ROUNDS[round];
+  $('cards').replaceChildren(...r.cards.map(([word, means], i) => {
+    const b = document.createElement('button'), s = document.createElement('strong');
+    s.textContent = word; s.lang = 'ti'; b.append(s, means);
+    b.onclick = () => {
+      [...$('cards').children].forEach((c, k) => { c.disabled = true; c.className = k === r.bad ? 'bad' : 'meh'; });
+      $('say').textContent = (i === r.bad ? 'You caught it. ' : 'That one is right. ') + r.why; $('next').hidden = false;
+    };
+    return b;
+  }));
+};
+$('next').onclick = () => { round = (round + 1) % ROUNDS.length; deal(); $('say').textContent = ''; $('next').hidden = true; $('cards').firstChild.focus(); };
+deal();
+
+$('cut').oninput = e => $('cmp').style.setProperty('--at', e.target.value + '%');
+
+// Each phone starts as a recording. "Try it" swaps in the real app, loaded only when asked for.
+const films = new IntersectionObserver(l => l.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .4 });
+document.querySelectorAll('.demo').forEach(d => {
+  const { app, name } = d.dataset, screen = d.firstElementChild, film = screen.firstElementChild, url = `apps/${app}/index.html`;
+  let frame = null;
+  const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+  const seg = make('div', ''), watch = make('button', 'Watch'), use = make('button', 'Try it'), links = make('div', ''), again = make('button', 'Start over'), full = make('a', 'Open full screen');
+  seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', name); seg.append(watch, use);
+  links.className = 'links'; links.append(again, full); full.href = url; full.target = '_blank'; full.rel = 'noopener';
+  full.setAttribute('aria-label', `Open ${name} full screen`); again.setAttribute('aria-label', `Start ${name} over`);
+  const size = () => { if (!frame) return; const s = screen.clientWidth / 360; frame.style.transform = `scale(${s})`; frame.style.height = Math.ceil(screen.clientHeight / s) + 'px'; };
+  const live = on => {
+    watch.setAttribute('aria-pressed', !on); use.setAttribute('aria-pressed', on); film.hidden = on; again.hidden = !on;
+    if (on && !frame) { film.pause(); frame = make('iframe', ''); frame.title = `${name}, live app`; frame.src = url; screen.append(frame); size(); }
+    if (!on && frame) { frame.remove(); frame = null; if (!calm) film.play().catch(() => {}); }
+  };
+  watch.onclick = () => live(false); use.onclick = () => live(true); again.onclick = () => frame.contentWindow.location.reload();
+  new ResizeObserver(size).observe(screen); d.append(seg, links); live(false); film.pause();
+  if (!calm) films.observe(film);
+});
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('mail').textContent); $('copy').textContent = 'Email copied'; }
+  catch { getSelection().selectAllChildren($('mail')); $('copy').textContent = 'Email selected'; }
+  setTimeout(() => { $('copy').textContent = 'Copy email'; }, 2000);
+};
+
+// The 3D stage. If it can't run, a still picture takes its place.
+try {
+  const { start } = await import('./viewer.js');
+  await start($('stage'), api => {
+    $('wait').hidden = true; $('ctl').hidden = false;
+    setTimeout(() => { if (document.querySelector('[data-v=paint]').ariaPressed === 'true') api.view('paint'); }, calm ? 0 : 2300);
+    document.querySelectorAll('#ctl .seg').forEach(g => g.onclick = e => {
+      const b = e.target.closest('button'); if (!b || b.ariaPressed === 'true') return;
+      for (const x of g.children) x.setAttribute('aria-pressed', x === b);
+      api[g.dataset.k](b.dataset.v);
+    });
+  });
+} catch (e) {
+  console.warn('3D stage unavailable:', e);
+  const i = new Image(); i.src = 'tiella-still.webp'; i.alt = 'Tiella, a 3D character with black curls, a pale blue dress and an orange sash.';
+  $('wait').replaceWith(i);
+}
+</script>
+</body>
+</html>

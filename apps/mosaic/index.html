@@ -1,0 +1,3303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../demo-storage.js"></script><script src="demo.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Mosaic Tracker</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --accent2: #533483;
+    --text: #eaeaea;
+    --muted: #8892a4;
+    --border: #2a3a5c;
+    --row-hi: rgba(233,69,96,0.25);
+    --success: #4ecca3;
+    font-size: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--surface); color: var(--text); font-family: 'Georgia', serif; min-height: 100vh; overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+  /* ── NAV ── */
+  :root { --status-bar: env(safe-area-inset-top, 0px); }
+  #nav { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--status-bar) + 14px) 16px 10px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 100; }
+  #nav h1 { font-size: 1.1rem; letter-spacing: 0.05em; color: var(--accent); font-style: italic; }
+  #nav-back { display: none; background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; padding: 4px 8px; }
+  #btn-settings { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; width: 40px; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+
+  /* ── PROJECT LIST ── */
+  #btn-new { width: 100%; padding: 14px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-family: inherit; cursor: pointer; letter-spacing: 0.04em; margin-bottom: 20px; }
+  .project-card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; cursor: pointer; border: 1px solid var(--border); transition: border-color 0.15s; }
+  .project-card:active { border-color: var(--accent); }
+  .project-swatches { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+  .swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.15); }
+  .project-info { flex: 1; min-width: 0; }
+  .project-name { font-size: 1rem; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .project-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  .project-progress { font-size: 0.78rem; color: var(--success); margin-top: 2px; }
+  .project-del { background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; padding: 4px 6px; flex-shrink: 0; }
+  #empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-style: italic; font-size: 0.95rem; }
+  #project-screen-header { text-align: center; padding: 8px 4px 24px; }
+  #project-screen-name { font-size: 1.3rem; font-weight: bold; font-style: italic; color: var(--accent); }
+  #project-screen-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  #media-screen-name { font-size: 1.05rem; font-weight: bold; margin-bottom: 14px; color: var(--text); }
+  #btn-media-add { width: 100%; padding: 13px; background: var(--accent2); color: #fff; border: none; border-radius: 10px; font-size: 0.95rem; font-family: inherit; cursor: pointer; margin-bottom: 18px; }
+  #media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .media-item { position: relative; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--border); aspect-ratio: 1; }
+  .media-item img, .media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media-item .media-del { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0,0,0,0.55); color: #fff; font-size: 0.95rem; cursor: pointer; line-height: 1; }
+  .media-item .media-type-badge { position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.55); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 5px; letter-spacing: 0.03em; }
+  #media-empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-style: italic; font-size: 0.95rem; }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+  input[type=text], input[type=number] { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; color: var(--text); font-size: 1rem; font-family: inherit; outline: none; }
+  input:focus { border-color: var(--accent); }
+  .color-row { display: flex; gap: 10px; align-items: center; position: relative; }
+  .color-row input[type=text] { flex: 1; }
+
+  /* custom color picker (native input[type=color] doesn't show a picker UI
+     in the Android WebView this app runs in, so we build our own) */
+  .color-swatch-btn { width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; padding: 0; flex-shrink: 0; }
+  .color-picker-pop { display: none; position: absolute; top: 52px; right: 0; z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; width: 240px; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  .color-picker-pop.open { display: block; }
+  .color-picker-hex-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .color-picker-hex-row .swatch-preview { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0; }
+  .color-picker-hex-row input[type=text] { flex: 1; font-family: monospace; text-transform: uppercase; }
+  .color-picker-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .color-picker-presets button { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); cursor: pointer; padding: 0; }
+  .color-picker-presets button.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .color-picker-section-title { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 9px 0 5px; }
+  .custom-color-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .custom-color-item { position: relative; }
+  .custom-color-item button.color-use { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; padding: 0; }
+  .custom-color-item button.color-delete { position: absolute; right: -3px; top: -6px; width: 15px; height: 15px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 10px; line-height: 13px; cursor: pointer; }
+  .save-color-row { display: flex; gap: 6px; margin-top: 8px; }
+  .save-color-row .btn-small { flex: 1; padding: 7px 5px; font-size: 0.72rem; }
+  .btn-primary { width: 100%; padding: 14px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-family: inherit; cursor: pointer; margin-top: 8px; }
+  .btn-secondary { width: 100%; padding: 12px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; font-family: inherit; cursor: pointer; margin-top: 8px; }
+  .btn-small { padding: 10px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; font-family: inherit; cursor: pointer; }
+  .section-title { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 12px; margin-top: 4px; }
+  .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+
+  /* ── IMAGE UPLOAD ── */
+  #upload-area { width: 100%; min-height: 90px; background: var(--card); border: 2px dashed var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--muted); font-size: 0.9rem; text-align: center; padding: 16px; position: relative; }
+  #upload-area.has-img { border-style: solid; border-color: var(--success); color: var(--success); }
+  #chart-file { display: none; }
+
+  #pdf-import-area { width: 100%; min-height: 70px; background: var(--card); border: 2px dashed var(--accent2); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--muted); font-size: 0.9rem; text-align: center; padding: 16px; margin-top: 10px; }
+  #pdf-import-area.has-grid { border-style: solid; border-color: var(--success); color: var(--success); }
+  #chart-pdf-file { display: none; }
+
+  .chart-mode-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .chart-mode-tab { flex: 1; padding: 9px; text-align: center; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.8rem; font-family: inherit; cursor: pointer; }
+  .chart-mode-tab.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  .chart-mode-pane { display: none; }
+  .chart-mode-pane.active { display: block; }
+
+  #photo-design-area { width: 100%; min-height: 70px; background: var(--card); border: 2px dashed var(--accent2); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--muted); font-size: 0.9rem; text-align: center; padding: 16px; }
+  #photo-design-area.has-grid { border-style: solid; border-color: var(--success); color: var(--success); }
+  #photo-design-file { display: none; }
+
+  /* photo-to-chart design screen */
+  #screen-photo-bw, #screen-photo-chart { padding: 16px; }
+  .photo-row { display: flex; gap: 12px; margin-bottom: 10px; }
+  .photo-col { flex: 1; min-width: 0; }
+  .photo-col-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  #photo-source-canvas, #photo-preview-canvas { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #000; display: block; touch-action: none; }
+  #photo-source-wrap { position: relative; }
+  #photo-crop-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; touch-action: none; }
+  #photo-crop-overlay.active { display: block; }
+  .photo-edit-actions { display: flex; gap: 8px; margin: 8px 0 16px; }
+  .photo-edit-actions button { flex: 1; padding: 9px 6px; font-size: 0.78rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-family: inherit; cursor: pointer; }
+  .photo-edit-actions button.primary { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .slider-row { margin-bottom: 14px; }
+  .slider-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .slider-row label { margin-bottom: 0; }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--accent); }
+  .slider-val { font-size: 0.8rem; color: var(--text); font-variant-numeric: tabular-nums; }
+  .photo-dim-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+  .photo-dim-row .form-group { flex: 1; margin-bottom: 0; }
+  .photo-dim-row .btn-small { flex-shrink: 0; white-space: nowrap; }
+  .photo-preview-toolbar { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
+  .photo-preview-toolbar .photo-col-label { margin-bottom: 0; flex: 1; }
+  .photo-zoom-btns { display: flex; gap: 6px; }
+  .photo-zoom-btns button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1rem; font-family: inherit; cursor: pointer; line-height: 1; }
+  .photo-zoom-btns button#btn-photo-zoom-fit { width: auto; padding: 0 10px; font-size: 0.72rem; }
+  #photo-grid-preview-wrap { width: 100%; overflow: auto; max-height: 55vh; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); margin-bottom: 16px; }
+  #photo-grid-preview-canvas { display: block; image-rendering: pixelated; }
+  #photo-stats { font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; text-align: center; }
+
+  /* ADC symbol picker */
+  .symbol-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .symbol-choice { width: 44px; height: 44px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 1.3rem; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .symbol-choice.selected { border-color: var(--accent); background: var(--row-hi); }
+  #f-adc-symbol { width: 60px; flex-shrink: 0; text-align: center; font-size: 1.2rem; }
+  /* emoji picker popup */
+  #emoji-picker-pop { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 300; background: var(--surface); border: 1px solid var(--border); border-radius: 16px 16px 0 0; padding: 12px 14px 20px; width: min(380px, 100vw); box-shadow: 0 -4px 24px rgba(0,0,0,0.5); max-height: 70vh; display: none; flex-direction: column; }
+  #emoji-picker-pop.open { display: flex; }
+  #emoji-picker-drag { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 12px; }
+  #emoji-search-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+  #emoji-search-row input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: 1rem; font-family: inherit; outline: none; }
+  #emoji-search-row input:focus { border-color: var(--accent); }
+  #emoji-custom-input { width: 54px; height: 40px; text-align: center; font-size: 1.3rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0 6px; color: var(--text); font-family: inherit; outline: none; flex-shrink: 0; }
+  #emoji-custom-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  #emoji-custom-preview { width:44px; height:44px; border-radius:10px; background:var(--card); border:2px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:1.6rem; flex-shrink:0; }
+  .emoji-saved-btn { width:36px; height:36px; border-radius:8px; background:var(--card); border:1px solid var(--border); font-size:1.2rem; cursor:pointer; padding:0; }
+  #emoji-custom-input:focus { border-color: var(--accent); }
+  #emoji-cat-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; flex-shrink: 0; scrollbar-width: none; }
+  #emoji-cat-tabs::-webkit-scrollbar { display: none; }
+  .emoji-cat-tab { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.78rem; font-family: inherit; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .emoji-cat-tab.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  #emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; overflow-y: auto; flex: 1; padding: 2px; }
+  .emoji-btn { width: 100%; aspect-ratio: 1; border-radius: 8px; background: var(--card); border: 1px solid transparent; font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.1s; }
+  .emoji-btn:active, .emoji-btn.selected { border-color: var(--accent); background: var(--row-hi); }
+  #emoji-open-btn { width: 44px; height: 44px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #emoji-overlay { display: none; position: fixed; inset: 0; z-index: 299; background: rgba(0,0,0,0.4); }
+  #emoji-overlay.open { display: block; }
+  .toggle-label { display: flex; align-items: center; gap: 10px; text-transform: none; letter-spacing: normal; font-size: 0.92rem; color: var(--text); cursor: pointer; }
+  .toggle-label input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+
+  /* ── TRACKER ── */
+  #tracker-header { margin-bottom: 14px; }
+  #tracker-name { font-size: 1.3rem; font-weight: bold; font-style: italic; }
+  #tracker-subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+  /* color band */
+  #color-band { display: flex; border-radius: 10px; overflow: hidden; margin-bottom: 16px; height: 54px; }
+  .color-half { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: bold; letter-spacing: 0.04em; transition: opacity 0.2s; }
+  .color-half.inactive { opacity: 0.35; }
+  .color-half span { background: rgba(0,0,0,0.35); border-radius: 6px; padding: 3px 8px; }
+
+  /* row + stitch counters */
+  #counters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .counter-card { background: var(--card); border-radius: 12px; padding: 14px 12px; text-align: center; border: 1px solid var(--border); }
+  .counter-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .counter-val { font-size: 2.2rem; font-weight: bold; line-height: 1; color: var(--text); }
+  .counter-of { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .counter-btns { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+  .counter-btns button { width: 38px; height: 38px; border-radius: 50%; border: none; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .btn-minus { background: var(--border); color: var(--text); }
+  .btn-plus { background: var(--accent); color: #fff; }
+  .counter-jump-btns { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+  .counter-jump-btns button { min-width: 44px; height: 26px; padding: 0 8px; border-radius: 13px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+  .counter-jump-btns button:active { background: var(--border); color: var(--text); }
+
+  /* chart */
+  #chart-section { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 16px; }
+  #chart-label-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px; }
+  #chart-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  #chart-tools { display: flex; gap: 6px; }
+  #chart-tools button { background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; width: 28px; height: 28px; font-size: 0.85rem; cursor: pointer; }
+  #btn-fix-chart.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #btn-window-view.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #btn-pattern-view.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  #chart-legend-pop { display: none; margin: 0 12px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  #chart-legend-pop.open { display: block; }
+  .legend-title { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; margin-bottom: 6px; line-height: 1.3; }
+  .legend-swatch { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.15); }
+  .legend-swatch.legend-a { background: var(--accent); }
+  .legend-swatch.legend-b { background: var(--accent2); }
+  .legend-sym { width: 18px; text-align: center; flex-shrink: 0; color: var(--text); font-weight: bold; }
+  #chart-wrap { position: relative; width: 100%; overflow: hidden; touch-action: none; }
+  #chart-img { width: 100%; display: block; user-select: none; -webkit-user-select: none; }
+  #chart-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: crosshair; }
+  #no-chart { padding: 20px; text-align: center; color: var(--muted); font-size: 0.88rem; font-style: italic; }
+
+  /* row highlight canvas (image mode) */
+  #chart-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* grid chart (pdf-imported) */
+  #chart-ruler-row { display: flex; }
+  #chart-corner-spacer { width: 34px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+  #chart-ruler-wrap { flex: 1; overflow: hidden; background: var(--surface); border-bottom: 1px solid var(--border); }
+  #chart-ruler-canvas { display: block; }
+  #chart-grid-row { display: flex; }
+  #chart-row-ruler-wrap { width: 34px; flex-shrink: 0; overflow: hidden; background: var(--surface); border-right: 1px solid var(--border); max-height: 60vh; }
+  #chart-row-ruler-canvas { display: block; }
+  #chart-grid-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #chart-grid-wrap { flex: 1; min-width: 0; overflow: auto; max-height: 55vh; -webkit-overflow-scrolling: touch; background: var(--bg); }
+  #chart-bottom-ruler-wrap { overflow: hidden; }
+  #chart-bottom-ruler-canvas { display: block; }
+  #chart-grid-canvas { display: block; touch-action: pan-x pan-y; }
+  #fix-chart-hint { font-size: 0.76rem; color: var(--accent); padding: 6px 12px; display: none; }
+  #fix-chart-hint.show { display: block; }
+
+  /* crop screen (pdf import) */
+  #crop-header { padding: 14px 16px 8px; }
+  #crop-instructions { font-size: 0.85rem; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+  #crop-pagenav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
+  #crop-pagenav button { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #crop-canvas-wrap { width: 100%; overflow: auto; background: #000; }
+  #crop-canvas { display: block; }
+  #crop-actions { padding: 12px 16px; display: flex; gap: 10px; }
+  #crop-actions button { flex: 1; }
+  #crop-loading { padding: 40px 20px; text-align: center; color: var(--muted); font-style: italic; }
+
+  /* edit btn */
+  #btn-edit-project { width: 100%; padding: 11px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; font-size: 0.9rem; font-family: inherit; cursor: pointer; margin-bottom: 8px; }
+
+  /* toast */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 20px; font-size: 0.88rem; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 999; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
+  /* color wheel */
+  .color-wheel { display: block; margin: 8px auto 4px; cursor: crosshair; border-radius: 50%; touch-action: none; }
+  .wheel-lightness { width: 100%; margin-bottom: 8px; accent-color: var(--accent); }
+
+  /* right row ruler */
+  #chart-row-ruler-right-wrap { width: 34px; flex-shrink: 0; overflow: hidden; background: var(--surface); border-left: 1px solid var(--border); max-height: 60vh; }
+  #chart-row-ruler-right-canvas { display: block; }
+
+  /* stitch marker */
+  #stitch-marker-overlay { position: absolute; top: 0; left: 0; pointer-events: none; }
+  .stitch-marker { position: absolute; transform: translate(-50%, -100%); font-size: 1.4rem; line-height: 1; animation: markerBob 1.2s ease-in-out infinite; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); pointer-events: none; }
+  @keyframes markerBob {
+    0%, 100% { transform: translate(-50%, -100%); }
+    50% { transform: translate(-50%, calc(-100% - 6px)); }
+  }
+
+  /* mosaic note */
+  #mosaic-note { background: var(--surface); border-left: 3px solid var(--accent2); border-radius: 0 8px 8px 0; padding: 10px 12px; margin-bottom: 16px; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+  #mosaic-note strong { color: var(--text); }
+
+  /* home screen */
+  #home-hero { text-align: center; padding: 28px 12px 32px; }
+  #home-hero-icon { font-size: 2.6rem; margin-bottom: 10px; }
+  #home-hero-title { font-size: 1.5rem; font-weight: bold; font-style: italic; color: var(--accent); margin-bottom: 6px; }
+  #home-hero-sub { font-size: 0.88rem; color: var(--muted); line-height: 1.5; max-width: 320px; margin: 0 auto; }
+  .home-nav-card { width: 100%; display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px; margin-bottom: 14px; cursor: pointer; text-align: left; font-family: inherit; color: var(--text); }
+  .home-nav-card:active { background: var(--border); }
+  .home-nav-card-icon { font-size: 1.8rem; flex-shrink: 0; }
+  .home-nav-card-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .home-nav-card-title { font-size: 1.05rem; font-weight: bold; }
+  .home-nav-card-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .home-nav-card-arrow { font-size: 1.3rem; color: var(--muted); flex-shrink: 0; }
+</style>
+<script>
+// Detect real status bar height on Android WebView.
+// env(safe-area-inset-top) often returns 0 in WebViews even when
+// the content draws under the status bar. We use a sentinel element
+// positioned at y=0 and measure how far down it actually renders.
+(function() {
+  function applyStatusBar(px) {
+    document.documentElement.style.setProperty('--status-bar', px + 'px');
+  }
+  // Method 1: Android bridge (set from Java if available)
+  if (window.NativeBridge && typeof window.NativeBridge.getStatusBarHeight === 'function') {
+    applyStatusBar(window.NativeBridge.getStatusBarHeight());
+    return;
+  }
+  // Method 2: visualViewport offset (works on many Android versions)
+  if (window.visualViewport) {
+    var offset = window.visualViewport.offsetTop;
+    if (offset > 0) { applyStatusBar(offset); return; }
+  }
+  // Method 3: measure a sentinel div placed at top:0
+  var el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;opacity:0;';
+  document.documentElement.appendChild(el);
+  function measure() {
+    var rect = el.getBoundingClientRect();
+    if (rect.top < 0) { applyStatusBar(Math.round(-rect.top)); }
+    else if (window.screen && window.screen.availTop > 0) {
+      applyStatusBar(window.screen.availTop);
+    }
+    document.documentElement.removeChild(el);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', measure);
+  } else { measure(); }
+})();
+</script>
+</head>
+<body>
+
+<div id="nav">
+  <button id="nav-back">&#8592;</button>
+  <h1>🧶 Mosaic Tracker</h1>
+  <button id="btn-settings" title="Settings">⚙️</button>
+</div>
+
+<div id="screen-home" class="screen active">
+  <div id="home-hero">
+    <div id="home-hero-icon">🧶</div>
+    <div id="home-hero-title">Mosaic Tracker</div>
+    <div id="home-hero-sub">Track overlay-crochet charts, or design a brand new one.</div>
+  </div>
+  <button class="home-nav-card" id="btn-home-projects">
+    <span class="home-nav-card-icon">📋</span>
+    <span class="home-nav-card-text">
+      <span class="home-nav-card-title">My Projects</span>
+      <span class="home-nav-card-desc">Open an existing tracker or start a new one from a photo, image, or Stitch Fiddle PDF.</span>
+    </span>
+    <span class="home-nav-card-arrow">→</span>
+  </button>
+  <button class="home-nav-card" id="btn-home-photo">
+    <span class="home-nav-card-icon">🖼️</span>
+    <span class="home-nav-card-text">
+      <span class="home-nav-card-title">Design from Photo</span>
+      <span class="home-nav-card-desc">Turn any picture straight into a real overlay-crochet chart.</span>
+    </span>
+    <span class="home-nav-card-arrow">→</span>
+  </button>
+  <input type="file" id="photo-design-file" accept="image/*" style="display:none">
+  <div style="margin-top:8px;padding:0 4px;">
+    <div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px;">Import Shared Chart</div>
+    <textarea id="redeem-input" rows="3" placeholder="Paste a share code here (starts with MCT1)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:100%;font-family:monospace;font-size:0.8rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);resize:vertical;box-sizing:border-box;"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button id="btn-redeem-paste" style="flex:1;padding:11px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:0.9rem;cursor:pointer;font-family:inherit;">Paste</button>
+      <button id="btn-redeem" style="flex:1;padding:11px;background:var(--accent2);color:#fff;border:none;border-radius:8px;font-size:0.9rem;cursor:pointer;font-family:inherit;">Import</button>
+    </div>
+    <div id="redeem-status" style="font-size:0.8rem;color:var(--muted);margin-top:6px;min-height:1.2em;"></div>
+  </div>
+</div>
+
+<div id="screen-project" class="screen">
+  <div id="project-screen-header">
+    <div id="project-screen-name"></div>
+    <div id="project-screen-meta"></div>
+  </div>
+  <button class="home-nav-card" id="btn-project-chart">
+    <span class="home-nav-card-icon">📊</span>
+    <span class="home-nav-card-text">
+      <span class="home-nav-card-title">Chart</span>
+      <span class="home-nav-card-desc">Open the row-by-row tracker and pattern chart.</span>
+    </span>
+    <span class="home-nav-card-arrow">→</span>
+  </button>
+  <button class="home-nav-card" id="btn-project-media">
+    <span class="home-nav-card-icon">📷</span>
+    <span class="home-nav-card-text">
+      <span class="home-nav-card-title">Attach Media</span>
+      <span class="home-nav-card-desc" id="project-media-desc">Add progress photos or videos to this project.</span>
+    </span>
+    <span class="home-nav-card-arrow">→</span>
+  </button>
+  <div id="share-code-panel">
+    <div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px;">Share Chart</div>
+    <input type="text" id="share-name-input" maxlength="60" placeholder="Name for the shared chart (optional)" style="width:100%;box-sizing:border-box;margin-bottom:8px;">
+    <label class="toggle-label" for="share-include-media" style="margin-bottom:10px;">
+      <input type="checkbox" id="share-include-media">
+      <span>Also share my progress photos/videos (makes the code much longer)</span>
+    </label>
+    <textarea id="share-code-display" readonly rows="3" placeholder="Your share code will appear here" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:0.72rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);resize:none;"></textarea>
+    <div id="share-code-hint" style="font-size:0.78rem;color:var(--muted);margin:6px 0 10px;">Tap Generate, then copy or send the code. The other person pastes it into Import Shared Chart. Only the chart is shared, never your row or stitch progress.</div>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-share-generate" style="flex:1;padding:10px;border-radius:8px;border:none;font-size:0.88rem;cursor:pointer;font-family:inherit;background:var(--accent);color:#fff;">Generate Code</button>
+      <button id="btn-share-copy" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:0.88rem;cursor:pointer;font-family:inherit;background:var(--card);color:var(--text);display:none;">Copy</button>
+      <button id="btn-share-send" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:0.88rem;cursor:pointer;font-family:inherit;background:var(--card);color:var(--text);display:none;">Send…</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-media" class="screen">
+  <div id="media-screen-name"></div>
+  <input type="file" id="media-file-input" accept="image/*,video/*" multiple style="display:none">
+  <button id="btn-media-add">+ Add Photo or Video</button>
+  <div id="media-grid"></div>
+  <div id="media-empty-state">No media yet.<br>Tap above to add a progress photo or video.</div>
+</div>
+
+<div id="screen-list" class="screen">
+  <button id="btn-new">+ New Project</button>
+  <div id="project-list"></div>
+  <div id="empty-state">No projects yet.<br>Tap above to add your first blanket.</div>
+</div>
+
+<div id="screen-settings" class="screen">
+  <p class="section-title">Display</p>
+  <div class="form-group">
+    <label class="toggle-label" for="s-windowed-view">
+      <input type="checkbox" id="s-windowed-view">
+      Windowed chart view by default
+    </label>
+    <div class="hint">Shows a fixed number of stitches at a time instead of the whole row width — handy for wide charts on a small screen.</div>
+  </div>
+  <div class="form-group">
+    <label>Stitches shown per window</label>
+    <input type="number" id="s-window-size" min="4" max="60">
+  </div>
+
+  <p class="section-title">Appearance</p>
+  <div class="form-group">
+    <label>App Accent Color</label>
+    <div class="color-row">
+      <button type="button" class="color-swatch-btn" id="f-color-theme-swatch" style="background:#e94560"></button>
+      <div class="color-picker-pop" id="picker-pop-theme">
+        <div class="color-picker-hex-row">
+          <div class="swatch-preview" id="preview-theme" style="background:#e94560"></div>
+          <input type="text" id="f-color-theme-hex-input" value="#e94560" maxlength="7" placeholder="#RRGGBB">
+        </div>
+        <canvas class="color-wheel" id="wheel-theme" width="160" height="160"></canvas>
+        <input type="range" class="wheel-lightness" id="lightness-theme" min="0" max="100" value="50">
+        <div class="color-picker-presets" id="presets-theme"></div><div class="color-picker-section-title">Saved custom colors</div><div class="custom-color-presets" id="custom-presets-theme"></div><div class="save-color-row"><button type="button" class="btn-small save-custom-color" data-key="theme">Save current color</button></div>
+      </div>
+      <button type="button" class="btn-small" id="btn-theme-reset">Reset</button>
+    </div>
+    <div class="hint">Changes the app's highlight color used for buttons, the current row, and progress indicators.</div>
+  </div>
+</div>
+
+<div id="screen-form" class="screen">
+  <p class="section-title" id="form-title">New Project</p>
+  <div class="form-group">
+    <label>Project Name</label>
+    <input type="text" id="f-name" placeholder="e.g. Winter Blanket">
+  </div>
+  <div class="form-group">
+    <label>Total Rows in Chart</label>
+    <input type="number" id="f-rows" placeholder="e.g. 60" min="1">
+  </div>
+  <div class="form-group">
+    <label>Stitches per Row</label>
+    <input type="number" id="f-stitches" placeholder="e.g. 120" min="1">
+  </div>
+  <div class="form-group">
+    <label>Color A (first color)</label>
+    <div class="color-row">
+      <input type="text" id="f-color-a-name" placeholder="e.g. Cream">
+      <button type="button" class="color-swatch-btn" id="f-color-a-swatch" style="background:#f5e6c8"></button>
+      <div class="color-picker-pop" id="picker-pop-a">
+        <div class="color-picker-hex-row">
+          <div class="swatch-preview" id="preview-a" style="background:#f5e6c8"></div>
+          <input type="text" id="f-color-a-hex-input" value="#f5e6c8" maxlength="7" placeholder="#RRGGBB">
+        </div>
+        <canvas class="color-wheel" id="wheel-a" width="160" height="160"></canvas>
+        <input type="range" class="wheel-lightness" id="lightness-a" min="0" max="100" value="50">
+        <div class="color-picker-presets" id="presets-a"></div><div class="color-picker-section-title">Saved custom colors</div><div class="custom-color-presets" id="custom-presets-a"></div><div class="save-color-row"><button type="button" class="btn-small save-custom-color" data-key="a">Save current color</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Color B (second color)</label>
+    <div class="color-row">
+      <input type="text" id="f-color-b-name" placeholder="e.g. Teal">
+      <button type="button" class="color-swatch-btn" id="f-color-b-swatch" style="background:#2a7f7f"></button>
+      <div class="color-picker-pop" id="picker-pop-b">
+        <div class="color-picker-hex-row">
+          <div class="swatch-preview" id="preview-b" style="background:#2a7f7f"></div>
+          <input type="text" id="f-color-b-hex-input" value="#2a7f7f" maxlength="7" placeholder="#RRGGBB">
+        </div>
+        <canvas class="color-wheel" id="wheel-b" width="160" height="160"></canvas>
+        <input type="range" class="wheel-lightness" id="lightness-b" min="0" max="100" value="50">
+        <div class="color-picker-presets" id="presets-b"></div><div class="color-picker-section-title">Saved custom colors</div><div class="custom-color-presets" id="custom-presets-b"></div><div class="save-color-row"><button type="button" class="btn-small save-custom-color" data-key="b">Save current color</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>ADC Symbol</label>
+    <div class="symbol-row">
+      <input type="text" id="f-adc-symbol" value="⚓" maxlength="8" placeholder="⚓">
+      <button type="button" id="emoji-open-btn" title="Browse all emoji">🔍</button>
+      <button type="button" class="symbol-choice" data-symbol="⚓">⚓</button>
+      <button type="button" class="symbol-choice" data-symbol="✳">✳</button>
+      <button type="button" class="symbol-choice" data-symbol="➤">➤</button>
+      <button type="button" class="symbol-choice" data-symbol="✛">✛</button>
+      <button type="button" class="symbol-choice" data-symbol="✦">✦</button>
+    </div>
+    <div class="hint">Shown on every anchored double crochet stitch. Pick a preset, browse all emoji, or type/paste any character directly into the box.</div>
+  </div>
+
+  <!-- emoji picker -->
+  <div id="emoji-overlay"></div>
+  <div id="emoji-picker-pop">
+    <div id="emoji-drag"></div>
+    <div id="emoji-search-row">
+      <input type="text" id="emoji-search" placeholder="Search emoji…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="emoji-custom-input" maxlength="8" placeholder="✏️" title="Type or paste any emoji">
+    </div>
+    <div id="emoji-custom-row">
+      <div id="emoji-custom-preview">⚓</div>
+      <div id="emoji-saved" style="flex:1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:36px;"></div>
+      <button type="button" id="emoji-save-btn" class="btn-small">Save</button>
+      <button type="button" id="emoji-use-btn" class="btn-small" style="background:var(--accent);color:#fff;">Use</button>
+    </div>
+    <div id="emoji-cat-tabs"></div>
+    <div id="emoji-grid"></div>
+  </div>
+
+  <div class="form-group">
+    <label class="toggle-label" for="f-reversible">
+      <input type="checkbox" id="f-reversible">
+      <span>Reversible technique (Color A is Color B on the other side)</span>
+    </label>
+    <div class="hint">When on, the ADC symbol is placed in the cell <strong>above</strong> each "X" cell (never on the X cell itself, since its own color still needs to read clearly). When off, no anchor symbol is shown at all — just the plain colors/stitch types as extracted from the PDF.</div>
+  </div>
+
+  <div class="form-group">
+    <label>Stitch Chart (optional)</label>
+    <div class="chart-mode-tabs">
+      <button type="button" class="chart-mode-tab active" data-mode="image">Photo / Image</button>
+      <button type="button" class="chart-mode-tab" data-mode="pdf">Stitch Fiddle PDF</button>
+    </div>
+
+    <div class="chart-mode-pane active" id="pane-image">
+      <div id="upload-area">
+        <span id="upload-label">Tap to upload chart image</span>
+      </div>
+      <input type="file" id="chart-file" accept="image/*">
+    </div>
+
+    <div class="chart-mode-pane" id="pane-pdf">
+      <div id="pdf-import-area">
+        <span id="pdf-import-label">Tap to import a Stitch Fiddle PDF chart</span>
+      </div>
+      <input type="file" id="chart-pdf-file" accept="application/pdf">
+      <div class="hint">Parses the Stitch Fiddle PDF's text layer to extract every cell's color and stitch type. Row and stitch counts are filled in automatically — just set your yarn colors and save.</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="btn-save-project">Save Project</button>
+  <button class="btn-secondary" id="btn-cancel-form">Cancel</button>
+</div>
+
+<div id="screen-photo-bw" class="screen">
+  <p class="section-title">Design from Photo — Step 1 of 2: Black &amp; White</p>
+
+  <div class="photo-row">
+    <div class="photo-col">
+      <div class="photo-col-label">Original</div>
+      <div id="photo-source-wrap">
+        <canvas id="photo-source-canvas"></canvas>
+        <canvas id="photo-crop-overlay"></canvas>
+      </div>
+    </div>
+    <div class="photo-col">
+      <div class="photo-col-label">Black &amp; white preview</div>
+      <canvas id="photo-preview-canvas"></canvas>
+    </div>
+  </div>
+
+  <div class="photo-edit-actions">
+    <button type="button" id="btn-photo-crop-toggle">✂️ Crop</button>
+    <button type="button" id="btn-photo-rotate">⟳ Rotate</button>
+    <button type="button" id="btn-photo-reset">Reset</button>
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-row-head"><label style="margin-bottom:0">Threshold</label><span class="slider-val" id="photo-threshold-val">128</span></div>
+    <input type="range" id="photo-threshold" min="0" max="255" value="128">
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-row-head"><label style="margin-bottom:0">Contrast</label><span class="slider-val" id="photo-contrast-val">0</span></div>
+    <input type="range" id="photo-contrast" min="-100" max="100" value="0">
+  </div>
+
+  <div class="form-group">
+    <label class="toggle-label" for="photo-invert">
+      <input type="checkbox" id="photo-invert">
+      <span>Invert (swap which tone is Color A / Color B)</span>
+    </label>
+  </div>
+  <div class="form-group">
+    <label class="toggle-label" for="photo-dither">
+      <input type="checkbox" id="photo-dither" checked>
+      <span>Dither (blends tones for more detail at low stitch counts)</span>
+    </label>
+  </div>
+  <div class="hint">Adjust until the black &amp; white preview looks right, then continue to turn it into a chart.</div>
+
+  <button class="btn-primary" id="btn-photo-continue">Continue →</button>
+  <button class="btn-secondary" id="btn-photo-bw-cancel">Cancel</button>
+</div>
+
+<div id="screen-photo-chart" class="screen">
+  <p class="section-title">Design from Photo — Step 2 of 2: Chart</p>
+
+  <div class="photo-dim-row">
+    <div class="form-group">
+      <label>Stitches per Row</label>
+      <input type="number" id="photo-cols" value="100" min="10" max="300">
+    </div>
+    <div class="form-group">
+      <label>Total Rows</label>
+      <input type="number" id="photo-rows" value="100" min="10" max="400">
+    </div>
+    <button type="button" class="btn-small" id="btn-photo-match-aspect">Match Photo</button>
+  </div>
+  <div class="hint">Dimensions are set automatically from your photo's proportions — adjust them here for a bigger or smaller finished piece.</div>
+
+  <div class="photo-preview-toolbar">
+    <div class="photo-col-label" style="margin-top:0">Chart preview</div>
+    <div class="photo-zoom-btns">
+      <button type="button" id="btn-photo-zoom-out" title="Zoom out">−</button>
+      <button type="button" id="btn-photo-zoom-fit" title="Fit whole chart on screen">Fit</button>
+      <button type="button" id="btn-photo-zoom-in" title="Zoom in">+</button>
+    </div>
+  </div>
+  <div id="photo-grid-preview-wrap">
+    <canvas id="photo-grid-preview-canvas"></canvas>
+  </div>
+  <div id="photo-stats"></div>
+
+  <div class="form-group">
+    <label>Project Name</label>
+    <input type="text" id="photo-proj-name" placeholder="e.g. My Photo Blanket">
+  </div>
+  <div class="hint">Colors, the ADC symbol, and the reversible setting default to standard values — open Edit Project Settings afterward to fine-tune them.</div>
+
+  <button class="btn-primary" id="btn-photo-create-project">Looks Good — Create Project</button>
+  <button class="btn-secondary" id="btn-photo-chart-back">← Back</button>
+</div>
+
+
+<div id="screen-tracker" class="screen">
+  <div id="tracker-header">
+    <div id="tracker-name"></div>
+    <div id="tracker-subtitle"></div>
+  </div>
+
+  <div id="color-band">
+    <div class="color-half" id="color-half-a"><span id="color-label-a"></span></div>
+    <div class="color-half" id="color-half-b"><span id="color-label-b"></span></div>
+  </div>
+
+  <div id="mosaic-note">
+    <strong>Mosaic ADC reminder:</strong> <span id="mosaic-note-text">Rows 1–2 = Color A &nbsp;·&nbsp; Rows 3–4 = Color B, alternating every 2 rows. Right-side rows use anchored double crochet for floats.</span>
+  </div>
+
+  <div id="counters">
+    <div class="counter-card">
+      <div class="counter-label">Row</div>
+      <div class="counter-val" id="ctr-row">1</div>
+      <div class="counter-of" id="ctr-row-of">of —</div>
+      <div class="counter-btns">
+        <button class="btn-minus" id="row-minus">−</button>
+        <button class="btn-plus" id="row-plus">+</button>
+      </div>
+    </div>
+    <div class="counter-card">
+      <div class="counter-label">Stitch</div>
+      <div class="counter-val" id="ctr-stitch">1</div>
+      <div class="counter-of" id="ctr-stitch-of">of —</div>
+      <div class="counter-btns">
+        <button class="btn-minus" id="stitch-minus">−</button>
+        <button class="btn-plus" id="stitch-plus">+</button>
+      </div>
+      <div class="counter-jump-btns">
+        <button id="stitch-jump-minus" title="Jump to previous group of 10">−10</button>
+        <button id="stitch-jump-plus" title="Jump to next group of 10">+10</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="chart-section">
+    <div id="chart-label-row">
+      <div id="chart-label">Chart</div>
+      <div id="chart-tools">
+        <button id="btn-zoom-out" title="Zoom out">−</button>
+        <button id="btn-zoom-in" title="Zoom in">+</button>
+        <button id="btn-window-view" title="Show 10 stitches at a time">10</button>
+        <button id="btn-legend" title="Symbol legend">?</button>
+        <button id="btn-fix-chart" title="Fix mismarked cells">✎</button>
+        <button id="btn-stitch-marker" title="Drop stitch marker">📍</button>
+        <button id="btn-pattern-view" title="Toggle pattern / stripes view">🖼</button>
+      </div>
+    </div>
+    <div id="chart-legend-pop">
+      <div class="legend-title">Stitch Fiddle symbol key</div>
+      <div class="legend-row"><span class="legend-swatch legend-a"></span> Color A ($)</div>
+      <div class="legend-row"><span class="legend-swatch legend-b"></span> Color B (%)</div>
+      <div class="legend-row"><span class="legend-sym"></span> Single crochet (blank cell)</div>
+      <div class="legend-row"><span class="legend-sym">✕</span> Double crochet / overlay stitch (! in chart)</div>
+      <div class="legend-row"><span class="legend-sym" id="legend-anchor-sym">⚓</span> Reversible anchor — cell above each ✕, shown when reversible mode is on</div>
+      <div class="legend-row"><span class="legend-sym">▮</span> Border stitch (" / # in chart)</div>
+      <div class="legend-row"><span class="legend-sym">&amp;</span> Chain (foundation row)</div>
+      <div class="hint">Overlay mosaic: each row is one color, alternating A/B per your chart — independent of right/wrong side.</div>
+    </div>
+    <div id="fix-chart-hint">Fix mode on — tap any cell to cycle its color / stitch type.</div>
+    <div id="chart-wrap">
+      <img id="chart-img" style="display:none">
+      <canvas id="chart-canvas"></canvas>
+      <div id="chart-overlay"></div>
+      <div id="no-chart">No chart uploaded for this project.</div>
+    </div>
+    <div id="chart-ruler-row" style="display:none">
+      <div id="chart-corner-spacer"></div>
+      <div id="chart-ruler-wrap">
+        <canvas id="chart-ruler-canvas"></canvas>
+      </div>
+      <div id="chart-corner-spacer-right" style="width:34px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);border-left:1px solid var(--border);"></div>
+    </div>
+    <div id="chart-grid-row" style="display:none">
+      <div id="chart-row-ruler-wrap">
+        <canvas id="chart-row-ruler-canvas"></canvas>
+      </div>
+      <div id="chart-grid-col" style="display:flex;flex-direction:column;flex:1;min-width:0;">
+        <div id="chart-grid-wrap" style="position:relative;">
+          <canvas id="chart-grid-canvas"></canvas>
+          <div id="stitch-marker-overlay"></div>
+        </div>
+        <div id="chart-bottom-ruler-wrap" style="overflow:hidden;background:var(--surface);border-top:1px solid var(--border);">
+          <canvas id="chart-bottom-ruler-canvas"></canvas>
+        </div>
+      </div>
+      <div id="chart-row-ruler-right-wrap">
+        <canvas id="chart-row-ruler-right-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <button id="btn-edit-project">Edit Project Settings</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// Load pdf.js from the locally-bundled copy first (works fully offline,
+// which is the whole point on a phone with no signal) and only reach out
+// to the CDN if that's missing — e.g. running index.html standalone in a
+// browser during development, outside the APK where build.yml bundles
+// vendor/pdf.min.js + vendor/pdf.worker.min.js as assets.
+const PDFJS_LOCAL = { lib: 'vendor/pdf.min.js', worker: 'vendor/pdf.worker.min.js' };
+const PDFJS_CDN = {
+  lib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+};
+let pdfjsWorkerSrc = null; // set once we know which copy actually loaded
+let pdfjsReady = null; // promise, resolves true/false
+
+function loadScriptTag(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('failed to load ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+pdfjsReady = (async () => {
+  try {
+    await loadScriptTag(PDFJS_LOCAL.lib);
+    pdfjsWorkerSrc = PDFJS_LOCAL.worker;
+    return true;
+  } catch {
+    // local bundle missing (e.g. dev preview outside the APK) — fall back
+    // to the CDN copy so the feature still works when online
+    try {
+      await loadScriptTag(PDFJS_CDN.lib);
+      pdfjsWorkerSrc = PDFJS_CDN.worker;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+})();
+
+// ── STORAGE ──────────────────────────────────────────────────────────────
+const store = {
+  async get(k) {
+    try {
+      if (window.storage) { return window.storage.get(k); }
+      return localStorage.getItem(k);
+    } catch { return localStorage.getItem(k); }
+  },
+  async set(k, v) {
+    try {
+      if (window.storage) { window.storage.set(k, v); return; }
+      localStorage.setItem(k, v);
+    } catch { localStorage.setItem(k, v); }
+  }
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let projects = [];   // array of project objects
+let editingId = null; // null = new, else project id
+let activeId = null;  // currently open tracker
+let pendingImageData = null; // base64 for new chart-image upload
+let pendingChartGrid = null; // {rows, cols, cells} for new pdf-imported chart
+let pendingChartSource = null; // 'image' | 'grid' | null (untouched)
+let fixChartMode = false;
+let patternView = false; // false = raw view: each cell shows its own row's real yarn color, X marks dc stitches. true = pattern view: shows the FINISHED piece's effective color per cell (a dc "spike" stitch's color covers the cell directly below it), still using real yarn colors — never a separate fixed palette, since that just re-derives color from stitch-type again.
+let gridCellSize = 10; // px, adjustable via zoom buttons
+let settings = { windowedView: false, windowSize: 10, accentColor: '#e94560' }; // app-wide viewing preferences
+const STITCH_WINDOW = 10; // default "N stitches at a time" view width, in columns
+const DEFAULT_ACCENT = '#e94560';
+
+async function loadSettings() {
+  const raw = await store.get('mc_settings');
+  if (raw) {
+    try { settings = Object.assign(settings, JSON.parse(raw)); } catch {}
+  }
+  applyAccentColor(settings.accentColor || DEFAULT_ACCENT);
+}
+async function saveSettings() { await store.set('mc_settings', JSON.stringify(settings)); }
+
+function applyAccentColor(hex) {
+  document.documentElement.style.setProperty('--accent', hex);
+  setColorPickerValue('theme', hex);
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function toast(msg, ms = 1800) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+function activeColor(row) {
+  // Overlay mosaic crochet: every row is worked in a single color, and
+  // that color alternates row-by-row — it is NOT tied to right-side vs.
+  // wrong-side (which is purely about which direction you're facing after
+  // turning your work). This is only a fallback default for manual
+  // (non-imported) projects; imported chart projects read each row's
+  // actual color straight from the chart data instead.
+  return row % 2 === 1 ? 'A' : 'B';
+}
+function isRightSide(row) { return row % 2 === 1; } // odd rows face you after turning — direction only, unrelated to color
+
+// ── PERSISTENCE ──────────────────────────────────────────────────────────
+async function loadAll() {
+  const raw = await store.get('mc_projects');
+  projects = raw ? JSON.parse(raw) : [];
+}
+async function saveAll() {
+  await store.set('mc_projects', JSON.stringify(projects));
+}
+function getProject(id) { return projects.find(p => p.id === id); }
+
+// ── SCREENS ──────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.getElementById('nav-back').style.display = id === 'home' ? 'none' : 'block';
+  document.getElementById('btn-settings').style.display = (id === 'home' || id === 'list') ? 'block' : 'none';
+}
+
+// ── PROJECT LIST ──────────────────────────────────────────────────────────
+function renderList() {
+  const list = document.getElementById('project-list');
+  const empty = document.getElementById('empty-state');
+  list.innerHTML = '';
+  if (!projects.length) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  projects.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'project-card';
+    const pct = Math.round(((p.currentRow - 1) / p.totalRows) * 100);
+    card.innerHTML = `
+      <div class="project-swatches">
+        <div class="swatch" style="background:${p.colorAHex}"></div>
+        <div class="swatch" style="background:${p.colorBHex}"></div>
+      </div>
+      <div class="project-info">
+        <div class="project-name">${p.name}</div>
+        <div class="project-meta">${p.stitches} sts · ${p.totalRows} rows${p.chartSource === 'grid' ? ' · PDF chart' : ''}</div>
+        <div class="project-progress">Row ${p.currentRow} / ${p.totalRows} &nbsp;·&nbsp; ${pct}%</div>
+      </div>
+      <button class="project-del" data-id="${p.id}" title="Delete">🗑</button>`;
+    card.querySelector('.project-del').addEventListener('click', e => {
+      e.stopPropagation();
+      if (confirm(`Delete "${p.name}"?`)) {
+        projects = projects.filter(x => x.id !== p.id);
+        saveAll(); renderList();
+      }
+    });
+    card.addEventListener('click', () => openProjectScreen(p.id));
+    list.appendChild(card);
+  });
+}
+
+// ── PROJECT SCREEN (Chart / Attach Media hub) ──────────────────────────────
+function openProjectScreen(id) {
+  activeId = id;
+  const p = getProject(id); if (!p) return;
+  document.getElementById('project-screen-name').textContent = p.name;
+  document.getElementById('project-screen-meta').textContent = `${p.stitches} sts · ${p.totalRows} rows`;
+  const count = (p.media || []).length;
+  document.getElementById('project-media-desc').textContent = count
+    ? `${count} item${count === 1 ? '' : 's'} attached — add more or review them.`
+    : 'Add progress photos or videos to this project.';
+  refreshSharePanel(p);
+  showScreen('project');
+}
+document.getElementById('btn-project-chart').addEventListener('click', () => openTracker(activeId));
+document.getElementById('btn-project-media').addEventListener('click', () => openMediaScreen(activeId));
+
+// ── ATTACH MEDIA (photos & videos, per project) ─────────────────────────────
+const MEDIA_MAX_BYTES = 25 * 1024 * 1024; // ~25MB/file — stored on-device as a data URL
+
+function openMediaScreen(id) {
+  activeId = id;
+  const p = getProject(id); if (!p) return;
+  document.getElementById('media-screen-name').textContent = p.name;
+  renderMediaGrid(p);
+  showScreen('media');
+}
+
+function renderMediaGrid(p) {
+  const grid = document.getElementById('media-grid');
+  const empty = document.getElementById('media-empty-state');
+  grid.innerHTML = '';
+  const media = p.media || [];
+  empty.style.display = media.length ? 'none' : '';
+  media.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'media-item';
+    const el = document.createElement(m.type === 'video' ? 'video' : 'img');
+    el.src = m.dataUrl;
+    if (m.type === 'video') { el.muted = true; el.playsInline = true; el.controls = true; }
+    item.appendChild(el);
+    const badge = document.createElement('span');
+    badge.className = 'media-type-badge';
+    badge.textContent = m.type === 'video' ? '🎬 video' : '📷 photo';
+    item.appendChild(badge);
+    const del = document.createElement('button');
+    del.className = 'media-del';
+    del.textContent = '×';
+    del.title = 'Remove';
+    del.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!confirm('Remove this item?')) return;
+      p.media = (p.media || []).filter(x => x.id !== m.id);
+      saveAll();
+      renderMediaGrid(p);
+    });
+    item.appendChild(del);
+    grid.appendChild(item);
+  });
+}
+
+document.getElementById('btn-media-add').addEventListener('click', () => {
+  document.getElementById('media-file-input').click();
+});
+document.getElementById('media-file-input').addEventListener('change', async (e) => {
+  const p = getProject(activeId); if (!p) return;
+  const files = Array.from(e.target.files || []);
+  e.target.value = ''; // allow re-selecting the same file later
+  if (!files.length) return;
+  if (!p.media) p.media = [];
+  let added = 0, skipped = 0;
+  for (const file of files) {
+    if (file.size > MEDIA_MAX_BYTES) { skipped++; continue; }
+    const isVideo = file.type.startsWith('video/');
+    if (!isVideo && !file.type.startsWith('image/')) { skipped++; continue; }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(file);
+      });
+      p.media.push({ id: uid(), type: isVideo ? 'video' : 'image', dataUrl, name: file.name, addedAt: Date.now() });
+      added++;
+    } catch { skipped++; }
+  }
+  if (added) { await saveAll(); renderMediaGrid(p); }
+  if (skipped) toast(`${added ? `Added ${added}. ` : ''}${skipped} file${skipped === 1 ? '' : 's'} skipped (too large or unsupported)`);
+  else if (added) toast(`Added ${added} item${added === 1 ? '' : 's'}`);
+});
+
+// ── FORM ──────────────────────────────────────────────────────────────────
+function setChartModeTab(mode) {
+  document.querySelectorAll('.chart-mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('pane-image').classList.toggle('active', mode === 'image');
+  document.getElementById('pane-pdf').classList.toggle('active', mode === 'pdf');
+}
+document.querySelectorAll('.chart-mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => setChartModeTab(tab.dataset.mode));
+});
+document.querySelectorAll('.symbol-choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setAdcSymbol(btn.dataset.symbol);
+  });
+});
+
+// ── EMOJI PICKER ─────────────────────────────────────────────────────────
+const EMOJI_CATS = [
+  { label: 'Craft',   emoji: ['🧶','🪡','🧵','✂','📐','📏','🪢','🎀','🪆','🧸','🎁','🎨','🖌','🖊','✏','🖋','📌','📍','🔖','🏷'] },
+  { label: 'Symbols', emoji: ['⚓','✳','✦','✛','✜','✚','✕','✖','✗','✘','×','✝','✞','✟','☩','❖','◆','◇','□','■','○','●','△','▲','▽','▼','◈','◉','⊕','⊗','⊞','⊠','⊡','⋆','※','‼','⁉','‽','¿','Ø'] },
+  { label: 'Stars',   emoji: ['⭐','🌟','✨','💫','⚡','🌙','☀','🌈','☁','❄','🔥','💥','🌊','🍀','🌸','🌺','🌻','🌹','🌷','🏵','💐','🍁','🍂','🌿','🌾'] },
+  { label: 'Hearts',  emoji: ['❤','🧡','💛','💚','💙','💜','🖤','🤍','🤎','❤‍🔥','💖','💗','💓','💞','💕','💝','💘','♥','♡','💟','❣','💌'] },
+  { label: 'Arrows',  emoji: ['➤','➡','⬡','▶','►','▸','→','↑','↓','←','↗','↘','↙','↖','↩','↪','↔','↕','⇄','⇅','⇆','⇇','⇉','⬆','⬇','⬅','↰','↱','↲','↳'] },
+  { label: 'Animals', emoji: ['🦋','🐝','🐞','🦎','🐢','🦜','🐦','🦆','🦉','🦅','🐱','🐶','🐰','🦊','🐻','🐼','🐨','🦁','🐯','🐸','🦋','🌸','🐙','🦄'] },
+  { label: 'Gems',    emoji: ['💎','💍','👑','🏆','🥇','🌟','⭐','🔮','🪩','🧿','🫧','💠','🔷','🔹','🔶','🔸','🟥','🟧','🟨','🟩','🟦','🟪','⬛','⬜'] },
+  { label: 'Food',    emoji: ['🍓','🍒','🍎','🍊','🍋','🍑','🍇','🫐','🍈','🍉','🍌','🍍','🥭','🍅','🫒','🌽','🌸','🍄','🌰','🍁','🌺','🌻','🌹','🍀'] },
+  { label: 'Faces',   emoji: ['😊','😍','🥰','😎','🤩','😇','🥳','😂','😆','😁','🙃','🥹','😌','😏','🤭','🥸','🤓','😜','🤪','😬','🫠','🤯','🥺','😻'] },
+  { label: 'Misc',    emoji: ['⚜','🔱','📛','🎯','🎲','🎰','🎳','🎮','🕹','🎭','🎪','🎨','🖼','🎠','🎡','🎢','🎟','🎫','🪬','🧲','🔑','🗝','🪄','🔮'] },
+];
+
+(function(){
+  try {
+    const all = [];
+    const re = /\p{Extended_Pictographic}/u;
+    [[0x2190,0x21FF],[0x2600,0x27BF],[0x2B00,0x2BFF],[0x1F300,0x1F64F],[0x1F680,0x1F6FF],[0x1F900,0x1FAFF]].forEach(([a,z])=>{
+      for (let c=a;c<=z;c++){ const ch=String.fromCodePoint(c); if (re.test(ch)) all.push(ch); }
+    });
+    EMOJI_CATS.push({ label: 'All', emoji: all });
+  } catch(e) {}
+})();
+let savedEmoji = [];
+try { savedEmoji = JSON.parse(localStorage.getItem('mc_saved_emoji') || '[]'); } catch(e) {}
+function persistSavedEmoji(){ try { localStorage.setItem('mc_saved_emoji', JSON.stringify(savedEmoji)); } catch(e){} try { window.storage && window.storage.set('mc_saved_emoji', JSON.stringify(savedEmoji)); } catch(e){} }
+function renderSavedEmoji(){
+  const box = document.getElementById('emoji-saved');
+  box.innerHTML = '';
+  savedEmoji.forEach(em => {
+    const b = document.createElement('button'); b.type='button'; b.className='emoji-saved-btn'; b.textContent=em;
+    b.addEventListener('click', () => { setAdcSymbol(em); closeEmojiPicker(); });
+    b.addEventListener('contextmenu', e => { e.preventDefault(); savedEmoji = savedEmoji.filter(x=>x!==em); persistSavedEmoji(); renderSavedEmoji(); });
+    box.appendChild(b);
+  });
+  if (!savedEmoji.length) box.innerHTML = '<span style="font-size:0.75rem;color:var(--muted)">Saved custom emoji appear here</span>';
+}
+let emojiCatIndex = 0;
+let emojiSearch = '';
+
+function setAdcSymbol(sym) {
+  document.getElementById('f-adc-symbol').value = sym;
+  document.querySelectorAll('.symbol-choice').forEach(b => b.classList.toggle('selected', b.dataset.symbol === sym));
+  document.querySelectorAll('.emoji-btn').forEach(b => b.classList.toggle('selected', b.dataset.emoji === sym));
+  document.getElementById('emoji-open-btn').textContent = sym || '🔍';
+}
+
+function buildEmojiGrid() {
+  const grid = document.getElementById('emoji-grid');
+  const cur = document.getElementById('f-adc-symbol').value.trim();
+  const q = emojiSearch.toLowerCase();
+  let pool;
+  if (q) {
+    const hit = EMOJI_CATS.filter(c => c.label.toLowerCase().includes(q) && c.label !== 'All');
+    pool = hit.length ? hit.flatMap(c => c.emoji) : EMOJI_CATS.flatMap(c => c.emoji).filter(e => e.includes(emojiSearch));
+    pool = pool.filter((e, i, a) => a.indexOf(e) === i);
+  } else {
+    pool = EMOJI_CATS[emojiCatIndex].emoji;
+  }
+  grid.innerHTML = '';
+  pool.forEach(em => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'emoji-btn' + (em === cur ? ' selected' : '');
+    btn.dataset.emoji = em;
+    btn.textContent = em;
+    btn.addEventListener('click', () => { setAdcSymbol(em); closeEmojiPicker(); });
+    grid.appendChild(btn);
+  });
+}
+
+function buildEmojiCatTabs() {
+  const tabs = document.getElementById('emoji-cat-tabs');
+  tabs.innerHTML = '';
+  EMOJI_CATS.forEach((cat, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'emoji-cat-tab' + (i === emojiCatIndex ? ' active' : '');
+    btn.textContent = cat.label;
+    btn.addEventListener('click', () => {
+      emojiCatIndex = i;
+      emojiSearch = '';
+      document.getElementById('emoji-search').value = '';
+      document.querySelectorAll('.emoji-cat-tab').forEach((b, j) => b.classList.toggle('active', j === i));
+      buildEmojiGrid();
+    });
+    tabs.appendChild(btn);
+  });
+}
+
+function openEmojiPicker() {
+  document.getElementById('emoji-overlay').classList.add('open');
+  document.getElementById('emoji-picker-pop').classList.add('open');
+  buildEmojiCatTabs();
+  buildEmojiGrid();
+  renderSavedEmoji();
+  document.getElementById('emoji-custom-preview').textContent = document.getElementById('f-adc-symbol').value || '⚓';
+}
+
+function closeEmojiPicker() {
+  document.getElementById('emoji-overlay').classList.remove('open');
+  document.getElementById('emoji-picker-pop').classList.remove('open');
+}
+
+document.getElementById('emoji-open-btn').addEventListener('click', openEmojiPicker);
+document.getElementById('emoji-overlay').addEventListener('click', closeEmojiPicker);
+document.getElementById('emoji-search').addEventListener('input', e => {
+  emojiSearch = e.target.value.trim();
+  buildEmojiGrid();
+});
+document.getElementById('emoji-custom-input').addEventListener('input', e => {
+  const v = e.target.value.trim();
+  if (v) document.getElementById('emoji-custom-preview').textContent = v;
+});
+document.getElementById('emoji-use-btn').addEventListener('click', () => {
+  const typed = document.getElementById('emoji-custom-input').value.trim();
+  const v = typed || document.getElementById('emoji-custom-preview').textContent.trim();
+  if (v) { setAdcSymbol(v); document.getElementById('emoji-custom-input').value = ''; closeEmojiPicker(); }
+});
+document.getElementById('emoji-save-btn').addEventListener('click', () => {
+  const v = document.getElementById('emoji-custom-input').value.trim() || document.getElementById('emoji-custom-preview').textContent.trim();
+  if (v && !savedEmoji.includes(v)) { savedEmoji.unshift(v); savedEmoji = savedEmoji.slice(0, 12); persistSavedEmoji(); renderSavedEmoji(); toast('Saved'); }
+});
+document.getElementById('f-adc-symbol').addEventListener('input', e => {
+  const sym = e.target.value;
+  document.querySelectorAll('.symbol-choice').forEach(b => b.classList.toggle('selected', b.dataset.symbol === sym));
+  document.getElementById('emoji-open-btn').textContent = sym || '🔍';
+});
+
+// ── CUSTOM COLOR PICKER ──────────────────────────────────────────────────
+// Native <input type="color"> doesn't show a picker UI in the Android
+// WebView this app runs in, so this is a fully custom hex + preset-swatch
+// picker instead — no dependency on OS-level support.
+const COLOR_PRESETS = [
+  '#f5e6c8', '#ffffff', '#1a1a1a', '#8892a4', '#e94560', '#f2a49b',
+  '#ffb347', '#f7e04d', '#4ecca3', '#2a7f7f', '#3f88c5', '#533483',
+  '#8e44ad', '#c2185b', '#795548', '#5d4037', '#d2691e', '#b0c4de',
+  '#ffd1dc', '#98d8c8', '#f6c90e', '#6a5acd', '#2c2c54', '#c0c0c0'
+];
+const colorPickerState = { a: '#f5e6c8', b: '#2a7f7f', theme: '#e94560' };
+const COLOR_PICKER_KEYS = ['a', 'b', 'theme'];
+let customColors = [];
+
+async function loadCustomColors() {
+  const raw = await store.get('mc_custom_colors');
+  if (raw) { try { customColors = JSON.parse(raw).filter(isValidHex).map(normalizeHex); } catch { customColors = []; } }
+  renderCustomColors();
+}
+async function saveCustomColors() { await store.set('mc_custom_colors', JSON.stringify(customColors)); }
+function renderCustomColors() {
+  COLOR_PICKER_KEYS.forEach(key => {
+    const wrap = document.getElementById('custom-presets-' + key);
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    customColors.forEach(hex => {
+      const item = document.createElement('div');
+      item.className = 'custom-color-item';
+      const use = document.createElement('button');
+      use.type = 'button'; use.className = 'color-use'; use.style.background = hex; use.title = hex;
+      use.addEventListener('click', () => { setColorPickerValue(key, hex); if (key === 'theme') applyThemeChange(hex); });
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'color-delete'; del.textContent = '×'; del.title = 'Remove saved color';
+      del.addEventListener('click', async e => {
+        e.stopPropagation();
+        customColors = customColors.filter(c => c !== hex);
+        await saveCustomColors(); renderCustomColors();
+      });
+      item.appendChild(use); item.appendChild(del); wrap.appendChild(item);
+    });
+  });
+}
+
+function isValidHex(v) { return /^#?[0-9a-fA-F]{6}$/.test(v || ''); }
+function normalizeHex(v) { v = v.trim(); if (!v.startsWith('#')) v = '#' + v; return v.toLowerCase(); }
+
+function buildColorPresets(key) {
+  const wrap = document.getElementById('presets-' + key);
+  wrap.innerHTML = '';
+  COLOR_PRESETS.forEach(hex => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.style.background = hex;
+    b.dataset.hex = hex;
+    b.addEventListener('click', () => {
+      setColorPickerValue(key, hex);
+      document.getElementById('picker-pop-' + key).classList.remove('open');
+      if (key === 'theme') applyThemeChange(hex);
+    });
+    wrap.appendChild(b);
+  });
+}
+COLOR_PICKER_KEYS.forEach(buildColorPresets);
+
+// ── COLOR WHEEL ───────────────────────────────────────────────────────────
+function drawColorWheel(key) {
+  const canvas = document.getElementById('wheel-' + key);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, R = W / 2;
+  ctx.clearRect(0, 0, W, H);
+  const L = parseInt(document.getElementById('lightness-' + key).value);
+  const imageData = ctx.createImageData(W, H);
+  const data = imageData.data;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const dx = x - R, dy = y - R;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > R) { data[(y * W + x) * 4 + 3] = 0; continue; }
+      const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+      const sat = (dist / R) * 100;
+      const [r, g, b] = hslToRgb(hue, sat, L);
+      const idx = (y * W + x) * 4;
+      data[idx] = r; data[idx+1] = g; data[idx+2] = b; data[idx+3] = 255;
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+function hslToRgb(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+function wheelPickColor(e, key) {
+  const canvas = document.getElementById('wheel-' + key);
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+  const ctx = canvas.getContext('2d');
+  const px = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+  if (px[3] === 0) return; // clicked outside circle
+  const hex = rgbToHex(px[0], px[1], px[2]);
+  setColorPickerValue(key, hex);
+  if (key === 'theme') applyThemeChange(hex);
+}
+
+COLOR_PICKER_KEYS.forEach(key => {
+  const canvas = document.getElementById('wheel-' + key);
+  if (!canvas) return;
+  drawColorWheel(key);
+  canvas.addEventListener('click', e => wheelPickColor(e, key));
+  let touching = false;
+  canvas.addEventListener('touchstart', e => { touching = true; }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (!touching) return;
+    e.preventDefault();
+    wheelPickColor(e.touches[0], key);
+  }, { passive: false });
+  canvas.addEventListener('touchend', () => { touching = false; });
+  const slider = document.getElementById('lightness-' + key);
+  if (slider) slider.addEventListener('input', () => drawColorWheel(key));
+});
+
+
+function setColorPickerValue(key, hex) {
+  hex = isValidHex(hex) ? normalizeHex(hex) : colorPickerState[key];
+  colorPickerState[key] = hex;
+  document.getElementById('f-color-' + key + '-hex-input').value = hex;
+  document.getElementById('f-color-' + key + '-swatch').style.background = hex;
+  document.getElementById('preview-' + key).style.background = hex;
+  document.querySelectorAll('#presets-' + key + ' button').forEach(b => {
+    b.classList.toggle('selected', b.dataset.hex.toLowerCase() === hex);
+  });
+  document.querySelectorAll('#custom-presets-' + key + ' .color-use').forEach(b => {
+    b.style.outline = (b.title || '').toLowerCase() === hex ? '2px solid var(--accent)' : '';
+    b.style.outlineOffset = '1px';
+  });
+}
+function getColorPickerValue(key) { return colorPickerState[key]; }
+
+// Persist + live-apply the app accent color as soon as it changes, rather
+// than only on some separate "save" action — Settings isn't a form you
+// submit, changes should stick immediately.
+function applyThemeChange(hex) {
+  settings.accentColor = hex;
+  applyAccentColor(hex);
+  saveSettings();
+}
+
+document.querySelectorAll('.save-custom-color').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const key = btn.dataset.key;
+    const hex = getColorPickerValue(key);
+    if (!customColors.includes(hex)) {
+      customColors.unshift(hex);
+      if (customColors.length > 30) customColors.length = 30;
+      await saveCustomColors(); renderCustomColors();
+      toast('Color saved');
+    } else {
+      toast('Color already saved');
+    }
+  });
+});
+
+COLOR_PICKER_KEYS.forEach(key => {
+  document.getElementById('f-color-' + key + '-swatch').addEventListener('click', () => {
+    COLOR_PICKER_KEYS.filter(k => k !== key).forEach(k => {
+      document.getElementById('picker-pop-' + k).classList.remove('open');
+    });
+    document.getElementById('picker-pop-' + key).classList.toggle('open');
+  });
+  const hexInput = document.getElementById('f-color-' + key + '-hex-input');
+  hexInput.addEventListener('input', e => {
+    if (isValidHex(e.target.value)) {
+      setColorPickerValue(key, e.target.value);
+      if (key === 'theme') applyThemeChange(colorPickerState.theme);
+    }
+  });
+  hexInput.addEventListener('blur', e => {
+    if (!isValidHex(e.target.value)) {
+      toast('Enter a valid hex code, e.g. #E94560');
+      hexInput.value = colorPickerState[key];
+    }
+  });
+});
+document.addEventListener('click', e => {
+  COLOR_PICKER_KEYS.forEach(key => {
+    const pop = document.getElementById('picker-pop-' + key);
+    const swatch = document.getElementById('f-color-' + key + '-swatch');
+    if (pop.classList.contains('open') && !pop.contains(e.target) && e.target !== swatch) {
+      pop.classList.remove('open');
+    }
+  });
+});
+
+document.getElementById('btn-theme-reset').addEventListener('click', () => {
+  const DEFAULT_ACCENT = '#e94560';
+  setColorPickerValue('theme', DEFAULT_ACCENT);
+  applyThemeChange(DEFAULT_ACCENT);
+  toast('Accent color reset');
+});
+
+
+function openForm(id = null) {
+  editingId = id;
+  pendingImageData = null;
+  pendingChartGrid = null;
+  pendingChartSource = null;
+  const p = id ? getProject(id) : null;
+  document.getElementById('form-title').textContent = id ? 'Edit Project' : 'New Project';
+  document.getElementById('f-name').value = p ? p.name : '';
+  document.getElementById('f-rows').value = p ? p.totalRows : '';
+  document.getElementById('f-stitches').value = p ? p.stitches : '';
+  document.getElementById('f-color-a-name').value = p ? p.colorAName : '';
+  document.getElementById('f-color-b-name').value = p ? p.colorBName : '';
+  setColorPickerValue('a', p ? p.colorAHex : '#f5e6c8');
+  setColorPickerValue('b', p ? p.colorBHex : '#2a7f7f');
+  const _sym = (p && p.adcSymbol) ? p.adcSymbol : '⚓';
+  document.getElementById('f-adc-symbol').value = _sym;
+  document.querySelectorAll('.symbol-choice').forEach(b => b.classList.toggle('selected', b.dataset.symbol === _sym));
+  document.getElementById('emoji-open-btn').textContent = _sym || '🔍';
+  document.getElementById('f-reversible').checked = !!(p && p.reversible);
+
+  const ul = document.getElementById('upload-label');
+  ul.textContent = (p && p.chartImage) ? '✓ Chart uploaded (tap to replace)' : 'Tap to upload chart image';
+  document.getElementById('upload-area').className = (p && p.chartImage) ? 'has-img' : '';
+
+  const pl = document.getElementById('pdf-import-label');
+  if (p && p.chartSource === 'grid' && p.chartGrid) {
+    pl.textContent = `✓ PDF chart imported (${p.chartGrid.rows}×${p.chartGrid.cols}) — tap to re-import`;
+    document.getElementById('pdf-import-area').className = 'has-grid';
+  } else {
+    pl.textContent = 'Tap to import a Stitch Fiddle PDF chart';
+    document.getElementById('pdf-import-area').className = '';
+  }
+
+  setChartModeTab((p && p.chartSource === 'grid') ? 'pdf' : 'image');
+  showScreen('form');
+}
+
+document.getElementById('upload-area').addEventListener('click', () => {
+  document.getElementById('chart-file').click();
+});
+document.getElementById('chart-file').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingImageData = ev.target.result;
+    pendingChartSource = 'image';
+    document.getElementById('upload-label').textContent = '✓ ' + file.name;
+    document.getElementById('upload-area').className = 'has-img';
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('pdf-import-area').addEventListener('click', () => {
+  document.getElementById('chart-pdf-file').click();
+});
+document.getElementById('chart-pdf-file').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  startPdfTextImport(file);
+  e.target.value = '';
+});
+
+document.getElementById('btn-save-project').addEventListener('click', async () => {
+  const name = document.getElementById('f-name').value.trim();
+  const totalRows = parseInt(document.getElementById('f-rows').value);
+  const stitches = parseInt(document.getElementById('f-stitches').value);
+  const colorAName = document.getElementById('f-color-a-name').value.trim() || 'Color A';
+  const colorAHex = getColorPickerValue('a');
+  const colorBName = document.getElementById('f-color-b-name').value.trim() || 'Color B';
+  const colorBHex = getColorPickerValue('b');
+  const adcSymbol = document.getElementById('f-adc-symbol').value.trim() || '⚓';
+  const reversible = document.getElementById('f-reversible').checked;
+  if (!name || !totalRows || !stitches) { toast('Please fill in name, rows, and stitches.'); return; }
+
+  if (editingId) {
+    const p = getProject(editingId);
+    p.name = name; p.totalRows = totalRows; p.stitches = stitches;
+    p.colorAName = colorAName; p.colorAHex = colorAHex;
+    p.colorBName = colorBName; p.colorBHex = colorBHex;
+    p.adcSymbol = adcSymbol;
+    p.reversible = reversible;
+    if (pendingChartSource === 'image') { p.chartImage = pendingImageData; p.chartSource = 'image'; p.chartGrid = null; }
+    else if (pendingChartSource === 'grid') { p.chartGrid = pendingChartGrid; p.chartSource = 'grid'; p.chartImage = null; }
+    if (p.currentRow > p.totalRows) p.currentRow = p.totalRows;
+    if (p.currentStitch > p.stitches) p.currentStitch = p.stitches;
+  } else {
+    const p = {
+      id: uid(), name, totalRows, stitches,
+      colorAName, colorAHex, colorBName, colorBHex, adcSymbol, reversible,
+      chartImage: pendingChartSource === 'image' ? pendingImageData : null,
+      chartGrid: pendingChartSource === 'grid' ? pendingChartGrid : null,
+      chartSource: pendingChartSource || null,
+      currentRow: 1, currentStitch: 1
+    };
+    projects.push(p);
+  }
+  await saveAll();
+  renderList();
+  if (editingId) { openTracker(editingId); }
+  else { showScreen('list'); }
+});
+document.getElementById('btn-cancel-form').addEventListener('click', () => {
+  editingId ? openTracker(editingId) : showScreen('list');
+});
+document.getElementById('btn-new').addEventListener('click', () => openForm(null));
+
+document.getElementById('btn-home-projects').addEventListener('click', () => {
+  showScreen('list');
+  renderList();
+});
+document.getElementById('btn-home-photo').addEventListener('click', () => {
+  photoImg = null; photoGray = null; photoPendingResult = null;
+  document.getElementById('photo-design-file').click();
+});
+
+// ── PDF IMPORT (operator-list glyph parser) ─────────────────────────────
+// Stitch Fiddle PDFs encode every cell as a text glyph, with each row's
+// color set independently at the row level (not per cell):
+//   $ / % = Color A / B row marker — sets THIS ROW'S working color; every
+//           cell in the row shares it (mosaic rows are worked in one
+//           color start to finish, never mixed cell-by-cell).
+//   !     = double crochet / overlay ("spike") stitch, drawn on a dark row
+//   space = the SAME double-crochet stitch, drawn on a light row (a
+//           separate glyph purely so the mark is visible against either
+//           background — both mean exactly the same thing: "spike here")
+//   (no glyph at all) = plain single crochet
+//   &     = foundation chain (row 0 — not a real pattern row, skipped)
+//
+// Color and stitch-type are two independent signals and must never be
+// derived from one another: cell code 0=A/sc 1=A/dc 2=B/sc 3=B/dc, where
+// the 0/2 vs 1/3 split comes only from the row's own $/% marker, and the
+// dc bit comes only from glyph presence — checking for BOTH ' ' and '!'
+// is required, or every double-crochet on a Color-A row is silently
+// missed (undercounting DC by roughly half and making it look like "X
+// only ever appears on Color B").
+//
+// This reads the PDF via page.getOperatorList()'s raw text operators
+// (beginText/moveText/showText) instead of getTextContent(). getTextContent
+// merges nearby glyphs using its own spacing heuristics and can insert
+// characters that were never in the PDF (e.g. turning "$\"" into "$ \""),
+// which corrupts a chart this dense. showText's glyph objects give the
+// already-decoded Unicode character with an exact position from the
+// preceding moveText — no reconstruction, so no synthetic spacing. This
+// also avoids constructPath's fill-color path entirely (an internal
+// pdf.js representation that has changed across versions) since row
+// color only ever needs the $/% text glyph, never a filled rectangle.
+
+async function startPdfTextImport(file) {
+  const ok = await pdfjsReady;
+  if (!ok || !window.pdfjsLib) { toast('PDF engine unavailable — check connection and try again'); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerSrc;
+
+  const label = document.getElementById('pdf-import-label');
+  const area  = document.getElementById('pdf-import-area');
+  label.textContent = 'Reading PDF chart…';
+  area.className = '';
+
+  try {
+    const buf = await file.arrayBuffer();
+    const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+
+    let best = null;
+    for (let pn = 1; pn <= doc.numPages; pn++) {
+      const page = await doc.getPage(pn);
+      const opList = await page.getOperatorList();
+      const result = extractStitchFiddleGlyphGrid(opList, pdfjsLib.OPS);
+      if (result && (!best || result.rows * result.cols > best.rows * best.cols)) best = result;
+    }
+
+    if (!best || best.rows < 10 || best.cols < 10) {
+      label.textContent = `Scanned ${doc.numPages} page${doc.numPages === 1 ? '' : 's'} — no Stitch Fiddle chart found`;
+      area.className = '';
+      toast('No Stitch Fiddle chart found in this PDF');
+      return;
+    }
+
+    document.getElementById('f-rows').value    = best.rows;
+    document.getElementById('f-stitches').value = best.cols;
+    pendingChartGrid   = { rows: best.rows, cols: best.cols, cells: best.cells };
+    pendingChartSource = 'grid';
+    label.textContent  = `✓ ${file.name} — ${best.rows} rows × ${best.cols} sts`;
+    area.className     = 'has-grid';
+    setChartModeTab('pdf');
+    toast(`Chart imported: ${best.rows} rows × ${best.cols} stitches`);
+  } catch (err) {
+    console.error('PDF import error', err);
+    label.textContent = 'Error reading PDF: ' + (err && err.message ? err.message : String(err));
+    area.className    = '';
+    toast('PDF read error');
+  }
+}
+
+// Walks one page's raw operator list and returns { rows, cols, cells } or
+// null if this page isn't a Stitch Fiddle chart grid. cells[0] is the
+// topmost chart row on the page, cells[r][0] is the leftmost stitch.
+function extractStitchFiddleGlyphGrid(opList, OPS) {
+  const rev = {};
+  for (const k in OPS) rev[OPS[k]] = k;
+
+  const glyphs = []; // { x, y, ch }
+  let inText = false, textX = null, textY = null;
+
+  const fn = opList.fnArray, ar = opList.argsArray;
+  for (let i = 0; i < fn.length; i++) {
+    const name = rev[fn[i]];
+    const args = ar[i];
+    switch (name) {
+      case 'beginText': inText = true; textX = null; textY = null; break;
+      case 'endText': inText = false; break;
+      case 'moveText': if (inText) { textX = args[0]; textY = args[1]; } break;
+      case 'showText': {
+        if (!inText || textX == null) break;
+        const arr = args[0];
+        if (Array.isArray(arr) && arr.length) {
+          const g = arr[0];
+          const ch = g && g.unicode;
+          if (ch != null) glyphs.push({ x: textX, y: textY, ch });
+        }
+        break;
+      }
+      default: break;
+    }
+  }
+  if (glyphs.length < 200) return null;
+
+  function clusterAxis(values, pitchHint) {
+    const sorted = values.slice().sort((a, b) => a - b);
+    const bins = [];
+    for (const v of sorted) {
+      if (!bins.length || v - bins[bins.length - 1].sum / bins[bins.length - 1].n > pitchHint * 0.5) {
+        bins.push({ sum: v, n: 1 });
+      } else {
+        bins[bins.length - 1].sum += v; bins[bins.length - 1].n += 1;
+      }
+    }
+    return bins.map(b => b.sum / b.n);
+  }
+  function estimatePitch(values) {
+    const sorted = Array.from(new Set(values.map(v => Math.round(v * 100) / 100))).sort((a, b) => a - b);
+    const gaps = [];
+    for (let i = 1; i < sorted.length; i++) {
+      const d = sorted[i] - sorted[i - 1];
+      if (d > 0.3 && d < 20) gaps.push(d);
+    }
+    gaps.sort((a, b) => a - b);
+    return gaps.length ? gaps[Math.floor(gaps.length / 2)] : 2.37;
+  }
+
+  // ── group glyphs into chart rows by Y ───────────────────────────────
+  const ys = glyphs.map(g => g.y);
+  const pitchY = estimatePitch(ys);
+  const rowCentersAsc = clusterAxis(ys, pitchY).sort((a, b) => a - b);
+  const nRows = rowCentersAsc.length;
+  function nearestBin(v, centers) {
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < centers.length; i++) { const d = Math.abs(centers[i] - v); if (d < bd) { bd = d; bi = i; } }
+    return bi;
+  }
+  const rowGlyphs = Array.from({ length: nRows }, () => []);
+  for (const g of glyphs) rowGlyphs[nearestBin(g.y, rowCentersAsc)].push(g);
+
+  // ── column pitch: measured from the single DENSEST row's own internal
+  // consecutive-glyph gaps, never pooled across the whole page — pooling
+  // mixes in other text on the page (e.g. small ruler-number glyphs) at a
+  // different, contaminating spacing. One dense chart row's real
+  // adjacent-cell gaps are exact on their own. ─────────────────────────
+  let pitchX = 2.37;
+  {
+    let densest = null;
+    for (const rg of rowGlyphs) if (!densest || rg.length > densest.length) densest = rg;
+    if (densest && densest.length > 5) {
+      const xs = densest.slice().sort((a, b) => a.x - b.x).map(g => g.x);
+      const gaps = [];
+      for (let i = 1; i < xs.length; i++) {
+        const d = xs[i] - xs[i - 1];
+        if (d > 0.3 && d < 20) gaps.push(d);
+      }
+      gaps.sort((a, b) => a - b);
+      if (gaps.length) pitchX = gaps[Math.floor(gaps.length / 2)];
+    }
+  }
+
+  // ── per row: find $/% marker (row color), chain flag ────────────────
+  const rowInfo = [];
+  for (let ri = 0; ri < nRows; ri++) {
+    const rg = rowGlyphs[ri].slice().sort((a, b) => a.x - b.x);
+    if (!rg.length) { rowInfo.push(null); continue; }
+    const marker = rg.find(g => g.ch === '$' || g.ch === '%');
+    if (!marker) { rowInfo.push(null); continue; }
+    const color = marker.ch === '$' ? 'A' : 'B';
+    const isChain = rg.some(g => g.ch === '&');
+    rowInfo.push({ markerX: marker.x, color, isChain, glyphs: rg });
+  }
+
+  // ── column count: right marker minus left marker, divided by pitch,
+  // voted across every row (border stitches count, outer $/% do not) ──
+  const colsVotes = new Map();
+  for (const info of rowInfo) {
+    if (!info || info.isChain) continue;
+    const g = info.glyphs;
+    let rightMarker = null;
+    for (let i = g.length - 1; i >= 0; i--) {
+      if ((g[i].ch === '$' || g[i].ch === '%') && g[i].x > info.markerX + pitchX * 10) { rightMarker = g[i]; break; }
+    }
+    if (!rightMarker) continue;
+    const est = Math.round((rightMarker.x - info.markerX) / pitchX) - 1;
+    if (est >= 10 && est <= 400) colsVotes.set(est, (colsVotes.get(est) || 0) + 1);
+  }
+  let cols = 0, bestVotes = 0;
+  for (const [est, votes] of colsVotes) if (votes > bestVotes) { bestVotes = votes; cols = est; }
+  if (!cols) return null;
+
+  // ── rows top-first (PDF y grows upward → descending y = top of page
+  // first), drop chain row(s) ──────────────────────────────────────────
+  const rowOrderTopFirst = [];
+  for (let i = 0; i < nRows; i++) if (rowInfo[i] && !rowInfo[i].isChain) rowOrderTopFirst.push(i);
+  rowOrderTopFirst.sort((a, b) => rowCentersAsc[b] - rowCentersAsc[a]);
+  if (rowOrderTopFirst.length < 10) return null;
+
+  const cells = [];
+  for (const ri of rowOrderTopFirst) {
+    const info = rowInfo[ri];
+    const baseCode = info.color === 'A' ? 0 : 2;
+    const row = new Array(cols).fill(baseCode);
+    for (const g of info.glyphs) {
+      if (g.ch !== ' ' && g.ch !== '!') continue; // both glyphs = same dc stitch
+      const col = Math.round((g.x - info.markerX) / pitchX) - 1;
+      if (col >= 0 && col < cols) row[col] = info.color === 'A' ? 1 : 3;
+    }
+    cells.push(row);
+  }
+
+  return { rows: cells.length, cols, cells };
+}
+
+// ── DESIGN FROM PHOTO ────────────────────────────────────────────────────
+// Converts a photo into a real overlay-crochet chart. The row band still
+// alternates Color A / Color B every row exactly like a real Stitch Fiddle
+// export (odd row = A, even row = B), and a cell only needs a double
+// crochet spike where the photo's thresholded tone at that position
+// differs from the row's own working color — matching the same logic
+// verified against real Stitch Fiddle PDFs elsewhere in this app.
+//
+// photoImg holds the CURRENT working image — either the originally loaded
+// <img>, or a <canvas> after a crop/rotate. Both are valid drawImage()
+// sources, so the rest of the pipeline (source preview, grayscale cache)
+// doesn't need to care which one it is.
+let photoImg = null;
+let photoOriginalDataUrl = null; // untouched upload, for Reset
+let photoGray = null; // Float32Array, luminance 0-255, photoImg's natural size
+let photoNaturalW = 0, photoNaturalH = 0;
+
+document.getElementById('photo-design-file').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    photoOriginalDataUrl = ev.target.result;
+    const img = new Image();
+    img.onload = () => {
+      photoImg = img;
+      photoNaturalW = img.naturalWidth;
+      photoNaturalH = img.naturalHeight;
+      openPhotoBwScreen();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+// Redraws the "Original" preview canvas and rebuilds the cached grayscale
+// working buffer from whatever photoImg currently is. Called on initial
+// load and after every crop/rotate/reset — but does NOT touch the BW
+// sliders or switch screens, so it's safe to call mid-edit.
+function refreshPhotoWorkingData() {
+  const src = document.getElementById('photo-source-canvas');
+  const maxW = 320;
+  const scale = Math.min(1, maxW / photoNaturalW);
+  src.width = Math.round(photoNaturalW * scale);
+  src.height = Math.round(photoNaturalH * scale);
+  const sctx = src.getContext('2d');
+  sctx.drawImage(photoImg, 0, 0, src.width, src.height);
+
+  // cache grayscale luminance at a moderate working resolution (cheap to
+  // resample from for any grid size the user picks later)
+  const workW = Math.min(400, photoNaturalW);
+  const workH = Math.round(workW * photoNaturalH / photoNaturalW);
+  const work = document.createElement('canvas');
+  work.width = workW; work.height = workH;
+  const wctx = work.getContext('2d');
+  wctx.drawImage(photoImg, 0, 0, workW, workH);
+  const data = wctx.getImageData(0, 0, workW, workH).data;
+  photoGray = new Float32Array(workW * workH);
+  for (let i = 0; i < workW * workH; i++) {
+    const o = i * 4;
+    photoGray[i] = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+  }
+  photoGray.w = workW; photoGray.h = workH;
+
+  // keep the crop overlay's own pixel grid matched to the (possibly
+  // resized) source canvas so handle math stays accurate
+  requestAnimationFrame(resizeCropOverlay);
+}
+
+function openPhotoBwScreen() {
+  refreshPhotoWorkingData();
+
+  document.getElementById('photo-threshold').value = 128;
+  document.getElementById('photo-contrast').value = 0;
+  document.getElementById('photo-invert').checked = false;
+  document.getElementById('photo-dither').checked = true;
+
+  exitPhotoCropMode(false);
+  showScreen('photo-bw');
+  renderPhotoBwPreview();
+}
+
+// ── Crop & rotate ────────────────────────────────────────────────────────
+// The crop overlay is a second canvas stacked exactly over the "Original"
+// preview canvas (same CSS box, absolutely positioned). Its own pixel grid
+// matches the source canvas's on-screen (CSS/client) size 1:1, so pointer
+// coordinates translate directly into overlay pixels with no extra scale
+// math; the crop rect only gets converted into the photo's real, full-
+// resolution pixel coordinates once, at Apply time.
+let cropActive = false;
+let cropRect = null;   // {x,y,w,h} in overlay-canvas pixels
+let cropDrag = null;
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function resizeCropOverlay() {
+  const src = document.getElementById('photo-source-canvas');
+  const ov  = document.getElementById('photo-crop-overlay');
+  if (!src.clientWidth || !src.clientHeight) return;
+  ov.width  = src.clientWidth;
+  ov.height = src.clientHeight;
+  if (cropActive) drawCropOverlay();
+}
+window.addEventListener('resize', () => { if (cropActive) resizeCropOverlay(); });
+
+function enterPhotoCropMode() {
+  if (!photoImg) return;
+  resizeCropOverlay();
+  const ov = document.getElementById('photo-crop-overlay');
+  const inset = 0.1;
+  cropRect = { x: ov.width * inset, y: ov.height * inset, w: ov.width * (1 - 2 * inset), h: ov.height * (1 - 2 * inset) };
+  cropActive = true;
+  ov.classList.add('active');
+  document.getElementById('btn-photo-crop-toggle').textContent = '✓ Apply Crop';
+  drawCropOverlay();
+}
+
+function exitPhotoCropMode(apply) {
+  if (apply && cropActive && cropRect) applyPhotoCrop();
+  cropActive = false;
+  cropDrag = null;
+  const ov = document.getElementById('photo-crop-overlay');
+  ov.classList.remove('active');
+  ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
+  document.getElementById('btn-photo-crop-toggle').textContent = '✂️ Crop';
+}
+
+document.getElementById('btn-photo-crop-toggle').addEventListener('click', () => {
+  if (!cropActive) enterPhotoCropMode();
+  else exitPhotoCropMode(true);
+});
+
+function drawCropOverlay() {
+  const ov = document.getElementById('photo-crop-overlay');
+  const ctx = ov.getContext('2d');
+  ctx.clearRect(0, 0, ov.width, ov.height);
+  if (!cropActive || !cropRect) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, ov.width, ov.height);
+  ctx.clearRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cropRect.x + 1, cropRect.y + 1, Math.max(0, cropRect.w - 2), Math.max(0, cropRect.h - 2));
+  const hs = 16;
+  ctx.fillStyle = '#ffffff';
+  const corners = [
+    [cropRect.x, cropRect.y], [cropRect.x + cropRect.w, cropRect.y],
+    [cropRect.x, cropRect.y + cropRect.h], [cropRect.x + cropRect.w, cropRect.y + cropRect.h]
+  ];
+  for (const [cx, cy] of corners) ctx.fillRect(cx - hs / 2, cy - hs / 2, hs, hs);
+}
+
+function overlayPointFromEvent(ov, e) {
+  const rect = ov.getBoundingClientRect();
+  const scaleX = ov.width / rect.width, scaleY = ov.height / rect.height;
+  return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+}
+
+function hitTestCropHandle(pt) {
+  const hs = 24;
+  const corners = {
+    tl: { x: cropRect.x, y: cropRect.y },
+    tr: { x: cropRect.x + cropRect.w, y: cropRect.y },
+    bl: { x: cropRect.x, y: cropRect.y + cropRect.h },
+    br: { x: cropRect.x + cropRect.w, y: cropRect.y + cropRect.h }
+  };
+  for (const k in corners) {
+    if (Math.abs(pt.x - corners[k].x) < hs && Math.abs(pt.y - corners[k].y) < hs) return k;
+  }
+  return null;
+}
+
+(() => {
+  const ov = document.getElementById('photo-crop-overlay');
+  const MIN = 24;
+
+  ov.addEventListener('pointerdown', e => {
+    if (!cropActive || !cropRect) return;
+    ov.setPointerCapture(e.pointerId);
+    const pt = overlayPointFromEvent(ov, e);
+    const handle = hitTestCropHandle(pt);
+    if (handle) {
+      cropDrag = { mode: 'corner', corner: handle };
+    } else if (pt.x >= cropRect.x && pt.x <= cropRect.x + cropRect.w && pt.y >= cropRect.y && pt.y <= cropRect.y + cropRect.h) {
+      cropDrag = { mode: 'move', startX: pt.x, startY: pt.y, orig: { ...cropRect } };
+    } else {
+      cropDrag = null;
+    }
+    e.preventDefault();
+  });
+
+  ov.addEventListener('pointermove', e => {
+    if (!cropActive || !cropDrag || !cropRect) return;
+    const pt = overlayPointFromEvent(ov, e);
+    if (cropDrag.mode === 'corner') {
+      const x = cropRect.x, y = cropRect.y, x2 = cropRect.x + cropRect.w, y2 = cropRect.y + cropRect.h;
+      if (cropDrag.corner === 'tl') {
+        const nx = clamp(Math.min(pt.x, x2 - MIN), 0, ov.width), ny = clamp(Math.min(pt.y, y2 - MIN), 0, ov.height);
+        cropRect = { x: nx, y: ny, w: x2 - nx, h: y2 - ny };
+      } else if (cropDrag.corner === 'tr') {
+        const nx = clamp(Math.max(pt.x, x + MIN), 0, ov.width), ny = clamp(Math.min(pt.y, y2 - MIN), 0, ov.height);
+        cropRect = { x, y: ny, w: nx - x, h: y2 - ny };
+      } else if (cropDrag.corner === 'bl') {
+        const nx = clamp(Math.min(pt.x, x2 - MIN), 0, ov.width), ny = clamp(Math.max(pt.y, y + MIN), 0, ov.height);
+        cropRect = { x: nx, y, w: x2 - nx, h: ny - y };
+      } else if (cropDrag.corner === 'br') {
+        const nx = clamp(Math.max(pt.x, x + MIN), 0, ov.width), ny = clamp(Math.max(pt.y, y + MIN), 0, ov.height);
+        cropRect = { x, y, w: nx - x, h: ny - y };
+      }
+    } else if (cropDrag.mode === 'move') {
+      const dx = pt.x - cropDrag.startX, dy = pt.y - cropDrag.startY;
+      const nx = clamp(cropDrag.orig.x + dx, 0, ov.width - cropDrag.orig.w);
+      const ny = clamp(cropDrag.orig.y + dy, 0, ov.height - cropDrag.orig.h);
+      cropRect = { x: nx, y: ny, w: cropDrag.orig.w, h: cropDrag.orig.h };
+    }
+    drawCropOverlay();
+    e.preventDefault();
+  });
+
+  const endDrag = () => { cropDrag = null; };
+  ov.addEventListener('pointerup', endDrag);
+  ov.addEventListener('pointercancel', endDrag);
+})();
+
+// Crops photoImg down to the selected region, at full source resolution
+// (the crop rect lives in on-screen preview pixels, so it's scaled back up
+// to the real photo's pixel grid here) — everything downstream (the BW
+// preview, the stitch grid) then rebuilds from this cropped result.
+function applyPhotoCrop() {
+  const src = document.getElementById('photo-source-canvas');
+  const scaleX = photoNaturalW / src.clientWidth;
+  const scaleY = photoNaturalH / src.clientHeight;
+  const sx = Math.round(cropRect.x * scaleX);
+  const sy = Math.round(cropRect.y * scaleY);
+  const sw = Math.max(1, Math.round(cropRect.w * scaleX));
+  const sh = Math.max(1, Math.round(cropRect.h * scaleY));
+
+  const out = document.createElement('canvas');
+  out.width = sw; out.height = sh;
+  out.getContext('2d').drawImage(photoImg, sx, sy, sw, sh, 0, 0, sw, sh);
+
+  photoImg = out;
+  photoNaturalW = sw; photoNaturalH = sh;
+  cropRect = null;
+  refreshPhotoWorkingData();
+  renderPhotoBwPreview();
+  toast('Crop applied');
+}
+
+document.getElementById('btn-photo-rotate').addEventListener('click', () => {
+  if (!photoImg) return;
+  if (cropActive) exitPhotoCropMode(false); // discard any in-progress crop rect, it no longer applies post-rotate
+  const out = document.createElement('canvas');
+  out.width = photoNaturalH; out.height = photoNaturalW;
+  const octx = out.getContext('2d');
+  octx.translate(out.width / 2, out.height / 2);
+  octx.rotate(Math.PI / 2);
+  octx.drawImage(photoImg, -photoNaturalW / 2, -photoNaturalH / 2);
+  photoImg = out;
+  const tmp = photoNaturalW; photoNaturalW = photoNaturalH; photoNaturalH = tmp;
+  refreshPhotoWorkingData();
+  renderPhotoBwPreview();
+});
+
+document.getElementById('btn-photo-reset').addEventListener('click', () => {
+  if (!photoOriginalDataUrl) return;
+  if (cropActive) exitPhotoCropMode(false);
+  const img = new Image();
+  img.onload = () => {
+    photoImg = img;
+    photoNaturalW = img.naturalWidth;
+    photoNaturalH = img.naturalHeight;
+    refreshPhotoWorkingData();
+    renderPhotoBwPreview();
+    toast('Reset to original photo');
+  };
+  img.src = photoOriginalDataUrl;
+});
+
+// Step 1: just the black & white tone preview — no chart/dimension logic
+// yet, so the user can focus purely on getting the two-tone image right.
+function renderPhotoBwPreview() {
+  if (!photoGray) return;
+  const threshold = parseInt(document.getElementById('photo-threshold').value);
+  const contrast = parseInt(document.getElementById('photo-contrast').value);
+  const invert = document.getElementById('photo-invert').checked;
+  const dither = document.getElementById('photo-dither').checked;
+  document.getElementById('photo-threshold-val').textContent = threshold;
+  document.getElementById('photo-contrast-val').textContent = contrast;
+
+  // preview at the cached working resolution — dimensions/downsampling for
+  // the actual stitch grid happen in step 2
+  const gw = photoGray.w, gh = photoGray.h;
+  const adjusted = applyContrast(photoGray, contrast);
+  adjusted.w = gw; adjusted.h = gh;
+  const bin = dither
+    ? ditherToBinary(adjusted, gw, gh, threshold)
+    : thresholdToBinary(adjusted, gw, gh, threshold);
+
+  const prev = document.getElementById('photo-preview-canvas');
+  prev.width = gw; prev.height = gh;
+  const pctx = prev.getContext('2d');
+  const imgData = pctx.createImageData(gw, gh);
+  for (let i = 0; i < gw * gh; i++) {
+    let light = !!bin[i]; if (invert) light = !light;
+    const v = light ? 255 : 0;
+    imgData.data[i * 4] = v; imgData.data[i * 4 + 1] = v; imgData.data[i * 4 + 2] = v; imgData.data[i * 4 + 3] = 255;
+  }
+  pctx.putImageData(imgData, 0, 0);
+  prev.style.width = '100%';
+  prev.style.height = 'auto';
+}
+['photo-threshold', 'photo-contrast', 'photo-invert', 'photo-dither'].forEach(id => {
+  document.getElementById(id).addEventListener('input', renderPhotoBwPreview);
+});
+
+document.getElementById('btn-photo-bw-cancel').addEventListener('click', () => showScreen('home'));
+
+// parseInt(...) || fallback is a trap here: parseInt('0') returns the
+// number 0, and 0 is falsy in JS, so "|| 100" was silently replacing a
+// genuine, deliberate 0 with the 100 default — the exact reason clearing
+// the rows/stitches fields to 0 looked "more accurate": it wasn't actually
+// building a 0-size grid, it was quietly discarding whatever custom values
+// were there and substituting the clean 100×100 default instead. This only
+// falls back on truly invalid (NaN) input, so a real 0 gets clamped to the
+// field's real minimum (10) like every other out-of-range value does.
+function parsePhotoDim(fieldId, min, max, fallback) {
+  const parsed = parseInt(document.getElementById(fieldId).value);
+  const v = Number.isNaN(parsed) ? fallback : parsed;
+  return Math.max(min, Math.min(max, v));
+}
+
+document.getElementById('btn-photo-continue').addEventListener('click', () => {
+  if (!photoGray) { toast('Upload a photo first'); return; }
+  // automatic dimensions from the photo's own proportions — the user can
+  // still adjust these on the next step
+  const cols = 100;
+  const rows = Math.round(cols * (photoNaturalH / photoNaturalW) * 1.4);
+  document.getElementById('photo-cols').value = cols;
+  document.getElementById('photo-rows').value = Math.max(10, Math.min(400, rows));
+  photoPreviewZoomMult = 1; // start each visit to step 2 fitted to screen
+  showScreen('photo-chart');
+  renderPhotoChartPreview();
+});
+
+// downsamples the cached grayscale into a cols×rows grid via simple area
+// averaging (box filter) — much cleaner than nearest-neighbor for photos
+function downsamplePhotoToGrid(cols, rows) {
+  const gw = photoGray.w, gh = photoGray.h;
+  const out = new Float32Array(cols * rows);
+  for (let r = 0; r < rows; r++) {
+    const y0 = Math.floor(r * gh / rows), y1 = Math.max(y0 + 1, Math.floor((r + 1) * gh / rows));
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.floor(c * gw / cols), x1 = Math.max(x0 + 1, Math.floor((c + 1) * gw / cols));
+      let sum = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += photoGray[y * gw + x]; n++; }
+      out[r * cols + c] = n ? sum / n : 255;
+    }
+  }
+  return out;
+}
+
+// Floyd–Steinberg error diffusion straight on the downsampled stitch grid
+// — dithering at the final stitch resolution (not the original photo
+// resolution) is what gives low stitch-counts believable shading instead
+// of flat blocky tone bands.
+//
+// IMPORTANT: error-diffusion dithering conserves brightness — every pixel's
+// rounding error gets pushed 100% onto its neighbors rather than discarded,
+// so the long-run proportion of light-vs-dark output pixels always tracks
+// the source image's actual average tone, almost regardless of what
+// threshold value the per-pixel comparison uses. That made the threshold
+// slider look like it did nothing whenever dithering was on (the default).
+// The fix: treat `threshold` as an exposure shift applied to the gray
+// values BEFORE dithering, then always dither against a fixed 128 midpoint.
+// That actually shifts the source brightness dithering is conserving, so
+// raising the threshold visibly darkens the result (more area reads as
+// Color B) and lowering it visibly lightens it (more area reads as Color A).
+function ditherToBinary(gray, cols, rows, threshold) {
+  const bias = threshold - 128;
+  const g = new Float32Array(cols * rows);
+  for (let i = 0; i < g.length; i++) g[i] = Math.max(0, Math.min(255, gray[i] - bias));
+  const bin = new Uint8Array(cols * rows); // 1 = light (Color A side), 0 = dark
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      const old = g[i];
+      const isLight = old >= 128;
+      bin[i] = isLight ? 1 : 0;
+      const err = old - (isLight ? 255 : 0);
+      if (c + 1 < cols) g[i + 1] += err * 7 / 16;
+      if (r + 1 < rows) {
+        if (c > 0) g[i + cols - 1] += err * 3 / 16;
+        g[i + cols] += err * 5 / 16;
+        if (c + 1 < cols) g[i + cols + 1] += err * 1 / 16;
+      }
+    }
+  }
+  return bin;
+}
+function thresholdToBinary(gray, cols, rows, threshold) {
+  const bin = new Uint8Array(cols * rows);
+  for (let i = 0; i < cols * rows; i++) bin[i] = gray[i] >= threshold ? 1 : 0;
+  return bin;
+}
+// Contrast stretches/compresses gray values around the middle (128) before
+// thresholding or dithering. contrast is a -100..100 slider value:
+// 0 = untouched, +100 = pure black/white (steep), -100 = flattened toward
+// mid-gray. Kept as its own step (not folded into the threshold bias above)
+// so the two controls do genuinely different things: threshold moves WHERE
+// the light/dark line falls, contrast changes HOW SHARPLY the image
+// separates into two tones on either side of that line.
+function applyContrast(gray, contrast) {
+  const factor = (259 * (contrast * 2.55 + 255)) / (255 * (259 - contrast * 2.55));
+  const out = new Float32Array(gray.length);
+  for (let i = 0; i < gray.length; i++) {
+    out[i] = Math.max(0, Math.min(255, factor * (gray[i] - 128) + 128));
+  }
+  return out;
+}
+
+// Builds the actual cell grid using the real overlay-crochet rule. Each// row's own color-bit is its NATIVE working yarn (alternates strictly by
+// row parity — never chosen based on the photo), and a dc flag means THIS
+// row spikes down to cover the row directly below it (array index r+1,
+// i.e. row-number − 1) with its own color. A cell's displayed color is
+// therefore its own row's color unless the row above it (r−1) has a dc
+// there — never a comparison against its own desired picture color, which
+// would be asking a row to somehow recolor itself rather than the row
+// below it.
+//
+// This matters for two concrete reasons:
+// 1. Row 1 (the very first row, worked right off the foundation chain) has
+//    no row below it to spike into — only the chain, which isn't a real
+//    stitch row — so it can never carry a dc. It must always be plain
+//    single crochet in its native color (color A, since odd row numbers
+//    are always the A band), regardless of what the photo wants there.
+// 2. The topmost row (highest row number) has no row above it to cover it,
+//    so it always shows its own native color too — the very top edge of
+//    a photo-derived chart can't carry picture detail, which is a real
+//    limitation of the technique, not a bug.
+function buildOverlayChartFromBinary(bin, cols, rows, invert) {
+  // desired[r][c] = the picture color the photo wants visible at (row r, col c)
+  const desired = new Array(rows);
+  for (let r = 0; r < rows; r++) {
+    const rowArr = new Array(cols);
+    for (let c = 0; c < cols; c++) {
+      let isLight = !!bin[r * cols + c];
+      if (invert) isLight = !isLight;
+      rowArr[c] = isLight ? 'A' : 'B';
+    }
+    desired[r] = rowArr;
+  }
+
+  const rowBand = new Array(rows);
+  for (let r = 0; r < rows; r++) {
+    const rowNumber = rows - r; // r=0 is the visual top = highest row number
+    rowBand[r] = (rowNumber % 2 === 1) ? 'A' : 'B';
+  }
+
+  const cells = new Array(rows);
+  for (let r = 0; r < rows; r++) {
+    const band = rowBand[r];
+    const base = band === 'B' ? 2 : 0;
+    const belowR = r + 1; // canvas index of the row physically below (rowNumber − 1)
+    const rowArr = new Array(cols);
+    for (let c = 0; c < cols; c++) {
+      // dc here means: does the row below need THIS row's color to show?
+      // When belowR is out of range, "below" is the foundation chain, not
+      // a real row — no dc is possible there, so row 1 stays plain.
+      const dc = belowR < rows && desired[belowR][c] === band;
+      rowArr[c] = base + (dc ? 1 : 0);
+    }
+    cells[r] = rowArr;
+  }
+  return { rows, cols, cells, rowBand };
+}
+
+let photoPendingResult = null;
+let photoPreviewZoomMult = 1; // 1 = fit-to-screen baseline, set by buttons below
+
+// Scales the already-drawn chart-preview canvas via CSS size only (cheap —
+// no re-render of the grid) so zoom in/out feels instant. photoPreviewZoomMult
+// is a multiplier on top of "fit the whole chart in the visible width".
+function applyPhotoPreviewZoomStyle() {
+  const gcanvas = document.getElementById('photo-grid-preview-canvas');
+  const wrap = document.getElementById('photo-grid-preview-wrap');
+  if (!gcanvas.width || !gcanvas.height || !wrap.clientWidth) return;
+  const fitScale = wrap.clientWidth / gcanvas.width;
+  const scale = fitScale * photoPreviewZoomMult;
+  gcanvas.style.width  = Math.round(gcanvas.width * scale) + 'px';
+  gcanvas.style.height = Math.round(gcanvas.height * scale) + 'px';
+}
+
+document.getElementById('btn-photo-zoom-in').addEventListener('click', () => {
+  photoPreviewZoomMult = Math.min(6, photoPreviewZoomMult * 1.3);
+  applyPhotoPreviewZoomStyle();
+});
+document.getElementById('btn-photo-zoom-out').addEventListener('click', () => {
+  photoPreviewZoomMult = Math.max(0.25, photoPreviewZoomMult / 1.3);
+  applyPhotoPreviewZoomStyle();
+});
+document.getElementById('btn-photo-zoom-fit').addEventListener('click', () => {
+  photoPreviewZoomMult = 1;
+  applyPhotoPreviewZoomStyle();
+});
+
+// Step 2: dimensions + the real stitch-chart preview (reads the tone
+// settings from step 1's still-live controls, just not shown on screen)
+function renderPhotoChartPreview() {
+  if (!photoGray) return;
+  const cols = parsePhotoDim('photo-cols', 10, 300, 100);
+  const rows = parsePhotoDim('photo-rows', 10, 400, 100);
+  const threshold = parseInt(document.getElementById('photo-threshold').value);
+  const contrast = parseInt(document.getElementById('photo-contrast').value);
+  const invert = document.getElementById('photo-invert').checked;
+  const dither = document.getElementById('photo-dither').checked;
+
+  const grayGrid = downsamplePhotoToGrid(cols, rows);
+  const adjustedGrid = applyContrast(grayGrid, contrast);
+  const bin = dither ? ditherToBinary(adjustedGrid, cols, rows, threshold) : thresholdToBinary(adjustedGrid, cols, rows, threshold);
+
+  photoPendingResult = buildOverlayChartFromBinary(bin, cols, rows, invert);
+
+  // default preview colors (cream / dark navy) since no project colors
+  // exist yet at this point in the flow — the real colors are chosen
+  // after the project is created
+  const colorAHex = '#f5e6c8', colorBHex = '#2a3a5c';
+  const gcanvas = document.getElementById('photo-grid-preview-canvas');
+  const cs = Math.max(3, Math.min(12, Math.floor(600 / cols)));
+  gcanvas.width = cols * cs; gcanvas.height = rows * cs;
+  const gctx = gcanvas.getContext('2d');
+  const pcells = photoPendingResult.cells;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      // This preview is meant to show what the FINISHED piece will look
+      // like, not the raw working-yarn stripes — so it needs the same
+      // derivation the tracker's pattern view uses: a cell shows its own
+      // row's color, unless the row above it (r−1, worked later) has a dc
+      // there, in which case that spike's color covers it instead.
+      let code = pcells[r][c];
+      if (r > 0) {
+        const above = pcells[r - 1][c];
+        if (above === 1 || above === 3) code = above;
+      }
+      gctx.fillStyle = (code === 2 || code === 3) ? colorBHex : colorAHex;
+      gctx.fillRect(c * cs, r * cs, cs, cs);
+    }
+  }
+  applyPhotoPreviewZoomStyle();
+
+  const dcCount = photoPendingResult.cells.reduce((acc, row) => acc + row.filter(v => v === 1 || v === 3).length, 0);
+  document.getElementById('photo-stats').textContent =
+    `${rows} rows × ${cols} stitches — ${dcCount.toLocaleString()} double crochet (${Math.round(100 * dcCount / (rows * cols))}%)`;
+}
+
+window.addEventListener('resize', () => { if (photoPendingResult) applyPhotoPreviewZoomStyle(); });
+
+['photo-cols', 'photo-rows'].forEach(id => {
+  document.getElementById(id).addEventListener('input', renderPhotoChartPreview);
+});
+document.getElementById('btn-photo-match-aspect').addEventListener('click', () => {
+  const cols = parsePhotoDim('photo-cols', 10, 300, 100);
+  // typical crochet single-crochet gauge is somewhat taller than wide per
+  // stitch, so rows-per-column needs a small correction beyond the photo's
+  // raw pixel aspect ratio to look right worked up
+  const rows = Math.round(cols * (photoNaturalH / photoNaturalW) * 1.4);
+  document.getElementById('photo-rows').value = Math.max(10, Math.min(400, rows));
+  renderPhotoChartPreview();
+});
+
+document.getElementById('btn-photo-chart-back').addEventListener('click', () => {
+  showScreen('photo-bw');
+  renderPhotoBwPreview();
+});
+
+document.getElementById('btn-photo-create-project').addEventListener('click', async () => {
+  if (!photoPendingResult) { toast('Nothing to use yet'); return; }
+  const name = document.getElementById('photo-proj-name').value.trim() || 'Photo Design';
+
+  const p = {
+    id: uid(), name,
+    totalRows: photoPendingResult.rows, stitches: photoPendingResult.cols,
+    colorAName: 'Color A', colorAHex: '#f5e6c8',
+    colorBName: 'Color B', colorBHex: '#2a7f7f',
+    adcSymbol: '⚓', reversible: false,
+    chartImage: null,
+    chartGrid: { rows: photoPendingResult.rows, cols: photoPendingResult.cols, cells: photoPendingResult.cells, rowBand: photoPendingResult.rowBand },
+    chartSource: 'grid',
+    currentRow: 1, currentStitch: 1
+  };
+  projects.push(p);
+  await saveAll();
+  renderList();
+  showScreen('list');
+  toast(`"${name}" created — find it in your projects`);
+});
+
+// ── TRACKER ───────────────────────────────────────────────────────────────
+function openTracker(id) {
+  activeId = id;
+  fixChartMode = false;
+  patternView = false; // always open into working-yarn mode — pattern view
+                        // is an on-demand preview, not the default state
+  document.getElementById('btn-pattern-view').classList.remove('active');
+  document.getElementById('chart-legend-pop').classList.remove('open');
+  renderTracker();
+  showScreen('tracker');
+}
+
+function renderTracker() {
+  const p = getProject(activeId); if (!p) return;
+  document.getElementById('tracker-name').textContent = p.name;
+
+  const isGrid = p.chartSource === 'grid' && p.chartGrid;
+  document.getElementById('tracker-subtitle').textContent = isGrid
+    ? 'Overlay mosaic · From imported chart'
+    : 'Overlay mosaic · Color alternates every row';
+  document.getElementById('mosaic-note-text').textContent = isGrid
+    ? `Overlay mosaic: each row is a single color (Color A or B), independent of right/wrong side. Colors and stitch types come straight from your imported chart. ${p.reversible ? `${p.adcSymbol || '⚓'} appears in the cell above each double crochet overlay stitch (reversible technique).` : `Shown exactly as in the PDF — no anchor markers overlaid.`}`
+    : 'Overlay mosaic: each row is worked in one color, alternating Color A and Color B.';
+
+  // color band
+  const ha = document.getElementById('color-half-a');
+  const hb = document.getElementById('color-half-b');
+  ha.style.background = p.colorAHex;
+  hb.style.background = p.colorBHex;
+  ha.querySelector('span').textContent = p.colorAName;
+  hb.querySelector('span').textContent = p.colorBName;
+
+  let col;
+  if (isGrid) {
+    // The working yarn color for a row is independent of what the FINISHED
+    // picture looks like at any given cell — a row's picture can show
+    // either color depending on the photo/pattern, but the crocheter is
+    // still holding one single yarn color for that whole row. rowBand
+    // carries that real, independent signal (set for photo-designed
+    // charts). PDF-imported charts don't carry rowBand, so they fall back
+    // to the previous picture-cell-based estimate unchanged.
+    const g2 = p.chartGrid;
+    const ri = g2 ? g2.rows - p.currentRow : -1;
+    if (g2 && g2.rowBand && ri >= 0 && ri < g2.rowBand.length) {
+      col = g2.rowBand[ri];
+    } else {
+      const firstCell = (g2 && ri >= 0 && ri < g2.rows) ? g2.cells[ri][0] : null;
+      col = (firstCell === 2 || firstCell === 3) ? 'B' : 'A';
+    }
+  } else {
+    col = activeColor(p.currentRow);
+  }
+  ha.classList.toggle('inactive', col !== 'A');
+  hb.classList.toggle('inactive', col !== 'B');
+
+  // counters
+  document.getElementById('ctr-row').textContent = p.currentRow;
+  document.getElementById('ctr-row-of').textContent = `of ${p.totalRows}`;
+  document.getElementById('ctr-stitch').textContent = p.currentStitch;
+  document.getElementById('ctr-stitch-of').textContent = `of ${p.stitches}`;
+
+  // fix mode and pattern-view toggle only make sense on grid charts
+  document.getElementById('btn-fix-chart').style.display = isGrid ? '' : 'none';
+  document.getElementById('btn-pattern-view').style.display = isGrid ? '' : 'none';
+  document.getElementById('fix-chart-hint').classList.toggle('show', isGrid && fixChartMode);
+
+  if (isGrid) {
+    document.getElementById('chart-wrap').style.display = 'none';
+    document.getElementById('chart-grid-row').style.display = '';
+    document.getElementById('chart-ruler-row').style.display = '';
+    document.getElementById('btn-window-view').style.display = '';
+    syncWindowViewUI();
+    renderChartGrid(p);
+  } else {
+    document.getElementById('chart-grid-row').style.display = 'none';
+    document.getElementById('chart-ruler-row').style.display = 'none';
+    document.getElementById('chart-wrap').style.display = '';
+    document.getElementById('btn-window-view').style.display = 'none';
+    renderChart(p);
+  }
+}
+
+// maps (row, stitch) -> grid cell code. Row 1 = bottom. Stitch numbers count
+// from the RIGHT edge (stitch 1 = rightmost column), matching Stitch Fiddle
+// and the rulers, so column index = g.cols - stitch.
+function getGridCell(p, row, stitch) {
+  const g = p.chartGrid; if (!g) return null;
+  const rowIndexFromTop = g.rows - row; // row 1 = bottom
+  if (rowIndexFromTop < 0 || rowIndexFromTop >= g.rows) return null;
+  let colIndex = g.cols - stitch;
+  if (colIndex < 0 || colIndex >= g.cols) return null;
+  return g.cells[rowIndexFromTop][colIndex];
+}
+function setGridCell(p, row, stitch, code) {
+  const g = p.chartGrid; if (!g) return;
+  const rowIndexFromTop = g.rows - row;
+  let colIndex = g.cols - stitch;
+  if (rowIndexFromTop < 0 || rowIndexFromTop >= g.rows || colIndex < 0 || colIndex >= g.cols) return;
+  g.cells[rowIndexFromTop][colIndex] = code;
+}
+
+// ── GRID CHART RENDERING (pdf-imported) ─────────────────────────────────
+function renderChartGrid(p) {
+  const g = p.chartGrid;
+  const canvas = document.getElementById('chart-grid-canvas');
+  const wrap = document.getElementById('chart-grid-wrap');
+
+  // Color and stitch-type (dc "X" overlay) are two completely independent
+  // pieces of information — never derive one from the other, and never let
+  // any view's palette make them LOOK like the same signal.
+  //
+  // Raw view: real yarn color per cell (row A or B), X drawn on top of dc
+  // cells — "what yarn do I hold, and is this stitch a dc."
+  //
+  // Pattern view: what the FINISHED piece actually looks like. In overlay
+  // mosaic every cell in a row is literally the same yarn color, so a
+  // dc/non-dc fill split (what this used to do) isn't "the picture" at
+  // all — it's just re-deriving color from stitch-type again, the exact
+  // conflation being reported. The real picture comes from how a dc
+  // "spike" stitch physically covers the stitch directly below it: that
+  // spot shows the SPIKE's color instead of its own row's color. So a
+  // cell's displayed color here is its own row color, UNLESS the cell
+  // immediately above it (array index r-1 — worked later, physically
+  // higher on the piece) is a dc, in which case that spike's color shows
+  // through instead. The X mark is still drawn only on the row that
+  // actually contains the dc stitch — never on the covered cell below it
+  // — so a covered cell can share a dc cell's exact color while having no
+  // X of its own, and two different-colored dc cells can each carry an X.
+  function displayCode(r, c) {
+    if (!patternView) return g.cells[r][c];
+    if (r > 0) {
+      const above = g.cells[r - 1][c];
+      if (above === 1 || above === 3) return above;
+    }
+    return g.cells[r][c];
+  }
+
+  const curRowIndexFromTop = g.rows - p.currentRow;
+  let curColIndex = g.cols - p.currentStitch; // stitch 1 = rightmost column
+
+  // In windowed mode we only draw a stitch-window-wide slice of columns —
+  // this is the "N stitches at a time" view for wide charts. The window
+  // is aligned to fixed groups of N (stitches 1–10, 11–20, 21–30, …)
+  // rather than sliding to stay centered on the current stitch, so
+  // pressing the window button always shows and highlights the whole
+  // group you're actively working through, not a re-centered slice that
+  // shifts underneath you with every stitch.
+  const windowed = settings.windowedView;
+  let cs, colStart, colEnd;
+
+  // Always clear any inline CSS size first so neither mode inherits
+  // stale values from the other.
+  canvas.style.width  = '';
+  canvas.style.height = '';
+
+  if (windowed) {
+    // Windowed mode: show exactly winSize columns centred on the current
+    // decade (stitches 1-10, 11-20, …).  Cell size fills the available
+    // wrap width so the window always occupies the full panel.
+    const winSize = Math.min(settings.windowSize || STITCH_WINDOW, g.cols);
+    const groupIdx = Math.floor((p.currentStitch - 1) / winSize);
+    const stitchLo = groupIdx * winSize + 1;
+    const stitchHi = Math.min(g.cols, stitchLo + winSize - 1);
+    // stitch 1 = rightmost canvas column (g.cols-1), stitch N = leftmost (0)
+    colStart = g.cols - stitchHi;
+    colEnd   = g.cols - stitchLo + 1;
+    // Use getBoundingClientRect for a reliable pixel width even before scroll
+    const availW = wrap.getBoundingClientRect().width || wrap.offsetWidth || 300;
+    cs = Math.max(6, Math.floor(availW / winSize));
+    // Pin the canvas CSS size so the browser never scales it
+    const canvasW = (colEnd - colStart) * cs;
+    const canvasH = g.rows * cs;
+    canvas.style.width  = canvasW + 'px';
+    canvas.style.height = canvasH + 'px';
+  } else {
+    // Full mode: show all columns at gridCellSize px per cell.
+    // No inline CSS — let the canvas render at natural size.
+    cs = gridCellSize;
+    colStart = 0;
+    colEnd = g.cols;
+  }
+
+  canvas.width  = (colEnd - colStart) * cs;
+  canvas.height = g.rows * cs;
+  const ctx = canvas.getContext('2d');
+
+  const symbol = p.adcSymbol || '⚓';
+
+  // Helper: is this (canvas-row r, absolute-col c) cell already worked?
+  // Row 1 = bottom of chart = last canvas row. Rows below the current row
+  // (closer to canvas bottom) are fully done. Within the current row,
+  // stitches already worked are also done — stitch numbers count from the
+  // RIGHT edge (stitch 1 = rightmost column), so the grey-out starts at the
+  // right corner and spreads left as you work through the row.
+  function isDone(r, c) {
+    const rowNum = g.rows - r;
+    if (rowNum < p.currentRow) return true;
+    if (rowNum > p.currentRow) return false;
+    const stitchNum = g.cols - c;
+    return stitchNum < p.currentStitch;
+  }
+
+  // 1) fill every visible cell with its (effective) color, dimming completed
+  //    ones. Always the real yarn color — see displayCode() above for how
+  //    pattern view accounts for spike coverage.
+  for (let r = 0; r < g.rows; r++) {
+    const y = r * cs;
+    for (let c = colStart; c < colEnd; c++) {
+      const code = displayCode(r, c);
+      const isB = code === 2 || code === 3;
+      ctx.fillStyle = isB ? p.colorBHex : p.colorAHex;
+      const x = (c - colStart) * cs;
+      ctx.fillRect(x, y, cs, cs);
+      if (isDone(r, c)) {
+        // A flat, fairly opaque mid-grey wash reads clearly as "greyed
+        // out / done" regardless of the cell's underlying color — a dark
+        // tint alone looked more like a shadow than a completed-stitch
+        // marker, especially on already-dark Color B cells.
+        ctx.fillStyle = 'rgba(80,84,92,0.65)';
+        ctx.fillRect(x, y, cs, cs);
+      }
+    }
+  }
+
+  // 2) grid lines so every cell is clearly outlined, regardless of color.
+  //    Every 10th column (counted from the right, matching the ruler) gets
+  //    a bolder line for quick counting.
+  ctx.lineWidth = 1;
+  for (let r = 0; r <= g.rows; r++) {
+    ctx.strokeStyle = 'rgba(128,128,140,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(0, r * cs + 0.5);
+    ctx.lineTo((colEnd - colStart) * cs, r * cs + 0.5);
+    ctx.stroke();
+  }
+  for (let c = colStart; c <= colEnd; c++) {
+    const fromRight = g.cols - c;
+    ctx.strokeStyle = (fromRight % 10 === 0) ? 'rgba(200,200,210,0.75)' : 'rgba(128,128,140,0.5)';
+    const x = (c - colStart) * cs + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, g.rows * cs);
+    ctx.stroke();
+  }
+
+  // 3) X mark on every double-crochet cell — ALWAYS drawn (any zoom level,
+  //    regardless of the reversible toggle, and in both views) since it
+  //    marks the stitch type itself, never the effective/covered color.
+  //    Uses the cell's OWN code (not displayCode) — the X belongs only to
+  //    the row that actually has the dc stitch, never to a cell that
+  //    merely shows that stitch's color because it's covered by it.
+  const xPad = Math.max(1.5, cs * 0.22);
+  for (let r = 0; r < g.rows; r++) {
+    for (let c = colStart; c < colEnd; c++) {
+      const code = g.cells[r][c];
+      if (code !== 1 && code !== 3) continue;
+      const isB = code === 2 || code === 3;
+      const x0 = (c - colStart) * cs, y0 = r * cs;
+      ctx.strokeStyle = isB ? '#ffffff' : '#000000';
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = Math.max(1, cs * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(x0 + xPad, y0 + xPad);
+      ctx.lineTo(x0 + cs - xPad, y0 + cs - xPad);
+      ctx.moveTo(x0 + cs - xPad, y0 + xPad);
+      ctx.lineTo(x0 + xPad, y0 + cs - xPad);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // 4) reversible-technique anchor symbol, in the cell ABOVE every X —
+  //    only shown when the reversible toggle is on, since it marks where
+  //    to anchor on the reverse side. The X itself (step 3) is unaffected
+  //    by this toggle and is always visible.
+  if (p.reversible) {
+    ctx.font = `${Math.max(6, Math.round(cs * 0.8))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let r = 0; r < g.rows; r++) {
+      for (let c = colStart; c < colEnd; c++) {
+        const code = g.cells[r][c];
+        const isDc = code === 1 || code === 3;
+        if (!isDc) continue;
+
+        // always the cell one row "above" the X (toward the top of the
+        // canvas, i.e. r-1) — never on the X cell itself
+        const targetR = r - 1;
+        if (targetR < 0) continue; // no row above the top row — skip
+
+        const targetCode = g.cells[targetR][c];
+        // Guard: an anchor should never sit on a cell that is itself an X.
+        // Genuine overlay-mosaic charts never stack two X's in one column
+        // (each DC row is separated from the next by a plain row), so this
+        // should be a no-op on correctly-read charts — it only protects
+        // against a stray misread slipping through, so the symbol never
+        // visibly covers a real "X" the way it did before.
+        if (targetCode === 1 || targetCode === 3) continue;
+        const targetDisplayCode = displayCode(targetR, c);
+        const targetIsB = targetDisplayCode === 2 || targetDisplayCode === 3;
+        const ax = (c - colStart) * cs + cs / 2;
+        const ay = targetR * cs + cs / 2 + 1;
+        // High-contrast halo + crisp glyph so the anchor remains readable on
+        // both light and dark yarn colors — targetIsB already accounts for
+        // pattern view's spike-coverage effect via displayCode() above.
+        const bgIsDark = targetIsB;
+        ctx.globalAlpha = 0.98;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2.2, cs * 0.16);
+        ctx.strokeStyle = bgIsDark ? '#000000' : '#ffffff';
+        ctx.strokeText(symbol, ax, ay);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = bgIsDark ? '#ffffff' : '#000000';
+        ctx.fillText(symbol, ax, ay);
+      }
+    }
+  }
+
+  // current row highlight — when windowed, colStart/colEnd is exactly the
+  // aligned group-of-N block, so this border traces that whole group
+  // (fill untouched underneath, so the pattern stays fully visible).
+  if (curRowIndexFromTop >= 0 && curRowIndexFromTop < g.rows) {
+    ctx.strokeStyle = '#e94560';
+    ctx.lineWidth = windowed ? 3 : 2;
+    ctx.strokeRect(1, curRowIndexFromTop * cs + 1, (colEnd - colStart) * cs - 2, cs - 2);
+
+    // current stitch highlight (finer box pinpointing the exact stitch
+    // within the group)
+    if (curColIndex >= colStart && curColIndex < colEnd) {
+      ctx.lineWidth = 3;
+      ctx.strokeRect((curColIndex - colStart) * cs + 1, curRowIndexFromTop * cs + 1, cs - 2, cs - 2);
+    }
+  }
+
+  canvas.onclick = fixChartMode ? (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+    const c = colStart + Math.floor(x / cs);
+    const r = Math.floor(y / cs);
+    if (r < 0 || r >= g.rows || c < 0 || c >= g.cols) return;
+    g.cells[r][c] = (g.cells[r][c] + 1) % 4;
+    saveAll();
+    renderChartGrid(p);
+  } : null;
+
+  renderChartRuler(g, cs, colStart, colEnd);
+  renderChartBottomRuler(g, cs, colStart, colEnd);
+  renderChartRowRuler(g, cs, p.currentRow, p.colorAHex, p.colorBHex);
+  renderChartRowRulerRight(g, cs, p.currentRow, p.colorAHex, p.colorBHex, g);
+
+  // Scroll current row into the vertical centre of the viewport.
+  // Clamp strictly to [0, scrollHeight - clientHeight] so we never land
+  // in empty space below or above the canvas regardless of cell size or
+  // which mode (windowed vs full) we just switched into.
+  if (curRowIndexFromTop >= 0) {
+    const rowTopPx   = curRowIndexFromTop * cs;
+    const rowMidPx   = rowTopPx + cs / 2;
+    const targetY    = rowMidPx - wrap.clientHeight / 2;
+    // scrollHeight isn't reliable until the browser has laid out the new
+    // canvas dimensions, so compute the maximum scroll from canvas.height.
+    const maxScrollY = Math.max(0, canvas.height - wrap.clientHeight);
+    wrap.scrollTop   = Math.max(0, Math.min(maxScrollY, targetY));
+  }
+  renderStitchMarker(p, cs, colStart, colEnd);
+}
+
+// Sticky ruler above the grid: ticks + numbers every 10 columns, counted
+// from the RIGHT edge (10, 20, 30, 40…) — a fixed physical ruler that does
+// NOT flip with right-side/wrong-side row direction, so it always reads
+// the same way no matter which row you're on.
+function renderChartRuler(g, cs, colStart, colEnd) {
+  const canvas = document.getElementById('chart-ruler-canvas');
+  const H = 20;
+  canvas.width = (colEnd - colStart) * cs;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, H);
+  ctx.fillStyle = '#8892a4';
+  ctx.font = `${Math.min(11, Math.max(8, cs * 0.55))}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(136,146,164,0.6)';
+  ctx.lineWidth = 1;
+  for (let c = colStart; c < colEnd; c++) {
+    const fromRight = g.cols - c;
+    if (fromRight % 10 !== 0) continue;
+    const x = (c - colStart) * cs + cs / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, H - 6);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+    ctx.fillText(String(fromRight), x, H / 2 - 2);
+  }
+}
+
+// Row ruler along the left edge of the grid: every row is labeled with its
+// actual row number (row 1 = bottom of chart = last canvas row, matching
+// how Stitch Fiddle itself numbers rows), so you can always tell exactly
+// which row you're looking at without counting cells. At very small cell
+// sizes (zoomed far out) every label won't fit, so it thins out to every
+// 5th/10th row automatically to stay readable.
+function renderChartRowRuler(g, cs, currentRow, colorAHex, colorBHex) {
+  const canvas = document.getElementById('chart-row-ruler-canvas');
+  const STRIP = 4; // px color strip on right edge
+  const W = 34;
+  canvas.width = W;
+  canvas.height = g.rows * cs;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, canvas.height);
+  const minLabelSpacing = 14;
+  const step = cs >= minLabelSpacing ? 1 : (cs * 5 >= minLabelSpacing ? 5 : 10);
+  for (let r = 0; r < g.rows; r++) {
+    const rowNum = g.rows - r;
+    const isCurrent = rowNum === currentRow;
+    // Color strip: full height of cell, right edge
+    const firstCode = g.cells[r] ? g.cells[r][0] : 0;
+    const isRowB = firstCode === 2 || firstCode === 3;
+    ctx.fillStyle = isRowB ? (colorBHex || '#2a7f7f') : (colorAHex || '#f5e6c8');
+    ctx.globalAlpha = isCurrent ? 1 : 0.5;
+    ctx.fillRect(W - STRIP, r * cs, STRIP, cs);
+    ctx.globalAlpha = 1;
+    if (rowNum % step !== 0 && rowNum !== 1 && rowNum !== g.rows && !isCurrent) continue;
+    const y = r * cs + cs / 2;
+    ctx.fillStyle = isCurrent ? '#e94560' : '#8892a4';
+    ctx.font = `${isCurrent ? 'bold ' : ''}${Math.min(11, Math.max(8, cs * 0.55))}px sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    if (isCurrent) {
+      ctx.strokeStyle = '#e94560';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W - STRIP - 6, y);
+      ctx.lineTo(W - STRIP, y);
+      ctx.stroke();
+    }
+    ctx.fillText(String(rowNum), W - STRIP - 2, y);
+  }
+}
+
+// Right-side row ruler — same as the left ruler but anchored to the right
+// of the grid. Highlights the current row in accent color.
+function renderChartRowRulerRight(g, cs, currentRow, colorAHex, colorBHex, grid) {
+  const canvas = document.getElementById('chart-row-ruler-right-canvas');
+  if (!canvas) return;
+  const STRIP = 4;
+  const W = 34;
+  canvas.width = W;
+  canvas.height = g.rows * cs;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, canvas.height);
+  const minLabelSpacing = 14;
+  const step = cs >= minLabelSpacing ? 1 : (cs * 5 >= minLabelSpacing ? 5 : 10);
+  for (let r = 0; r < g.rows; r++) {
+    const rowNum = g.rows - r;
+    const isCurrent = rowNum === currentRow;
+    // Color strip on left edge
+    const rowCells = grid && grid.cells ? grid.cells[r] : null;
+    const firstCode = rowCells ? rowCells[0] : 0;
+    const isRowB = firstCode === 2 || firstCode === 3;
+    ctx.fillStyle = isRowB ? (colorBHex || '#2a7f7f') : (colorAHex || '#f5e6c8');
+    ctx.globalAlpha = isCurrent ? 1 : 0.5;
+    ctx.fillRect(0, r * cs, STRIP, cs);
+    ctx.globalAlpha = 1;
+    if (rowNum % step !== 0 && rowNum !== 1 && rowNum !== g.rows && !isCurrent) continue;
+    const y = r * cs + cs / 2;
+    ctx.fillStyle = isCurrent ? '#e94560' : '#8892a4';
+    ctx.font = `${isCurrent ? 'bold ' : ''}${Math.min(11, Math.max(8, cs * 0.55))}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    if (isCurrent) {
+      ctx.strokeStyle = '#e94560';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(STRIP, y);
+      ctx.lineTo(STRIP + 6, y);
+      ctx.stroke();
+    }
+    ctx.fillText(String(rowNum), STRIP + 4, y);
+  }
+}
+
+// Bottom stitch ruler — mirrors the top ruler, shows stitch numbers below
+// the grid. Stitch numbers counted from the right to match Stitch Fiddle.
+function renderChartBottomRuler(g, cs, colStart, colEnd) {
+  const canvas = document.getElementById('chart-bottom-ruler-canvas');
+  if (!canvas) return;
+  const H = 20;
+  canvas.width = (colEnd - colStart) * cs;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, H);
+  ctx.fillStyle = '#8892a4';
+  ctx.font = `${Math.min(11, Math.max(8, cs * 0.55))}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(136,146,164,0.6)';
+  ctx.lineWidth = 1;
+  for (let c = colStart; c < colEnd; c++) {
+    const fromRight = g.cols - c;
+    if (fromRight % 10 !== 0) continue;
+    const x = (c - colStart) * cs + cs / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 6);
+    ctx.stroke();
+    ctx.fillText(String(fromRight), x, H / 2 + 3);
+  }
+}
+
+// Mirror horizontal scroll of the grid onto the sticky ruler above it,
+// and sync the right row ruler scroll to match the left one and the grid.
+(() => {
+  const grid = document.getElementById('chart-grid-wrap');
+  const rightRuler = document.getElementById('chart-row-ruler-right-wrap');
+  const leftRuler = document.getElementById('chart-row-ruler-wrap');
+  if (grid && rightRuler) {
+    grid.addEventListener('scroll', () => {
+      if (rightRuler) rightRuler.scrollTop = grid.scrollTop;
+      if (leftRuler) leftRuler.scrollTop = grid.scrollTop;
+    });
+  }
+})();
+
+// Mirror horizontal scroll of the grid onto the sticky ruler above it, and
+// vertical scroll onto the row-number ruler beside it.
+document.getElementById('chart-grid-wrap').addEventListener('scroll', (e) => {
+  document.getElementById('chart-ruler-canvas').style.transform = `translateX(-${e.target.scrollLeft}px)`;
+  document.getElementById('chart-row-ruler-canvas').style.transform = `translateY(-${e.target.scrollTop}px)`;
+  const bottomRuler = document.getElementById('chart-bottom-ruler-canvas');
+  if (bottomRuler) bottomRuler.style.transform = `translateX(-${e.target.scrollLeft}px)`;
+  const rightRulerRight = document.getElementById('chart-row-ruler-right-canvas');
+  if (rightRulerRight) rightRulerRight.style.transform = `translateY(-${e.target.scrollTop}px)`;
+});
+
+
+
+document.getElementById('btn-zoom-in').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (settings.windowedView) {
+    // Fewer stitches in the window = bigger cells = zoom in
+    settings.windowSize = Math.max(4, (settings.windowSize || STITCH_WINDOW) - 2);
+    saveSettings();
+  } else {
+    gridCellSize = Math.min(40, gridCellSize + 2);
+  }
+  renderChartGrid(p);
+});
+document.getElementById('btn-zoom-out').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (settings.windowedView) {
+    // More stitches in the window = smaller cells = zoom out
+    const maxCols = (p.chartGrid && p.chartGrid.cols) || 999;
+    settings.windowSize = Math.min(maxCols, (settings.windowSize || STITCH_WINDOW) + 2);
+    saveSettings();
+  } else {
+    gridCellSize = Math.max(2, gridCellSize - 2);
+  }
+  renderChartGrid(p);
+});
+document.getElementById('btn-fix-chart').addEventListener('click', () => {
+  fixChartMode = !fixChartMode;
+  document.getElementById('btn-fix-chart').classList.toggle('active', fixChartMode);
+  document.getElementById('fix-chart-hint').classList.toggle('show', fixChartMode);
+  const p = getProject(activeId); if (p) renderChartGrid(p);
+});
+document.getElementById('btn-pattern-view').addEventListener('click', () => {
+  patternView = !patternView;
+  document.getElementById('btn-pattern-view').classList.toggle('active', patternView);
+  const p = getProject(activeId); if (p) renderChartGrid(p);
+});
+
+// ── CHART RENDERING (legacy image mode) ─────────────────────────────────
+let chartImgLoaded = false;
+let _chartImg = null;
+
+function renderChart(p) {
+  const wrap = document.getElementById('chart-wrap');
+  const img = document.getElementById('chart-img');
+  const noChart = document.getElementById('no-chart');
+  const canvas = document.getElementById('chart-canvas');
+  const overlay = document.getElementById('chart-overlay');
+
+  if (!p.chartImage) {
+    img.style.display = 'none';
+    canvas.style.display = 'none';
+    overlay.style.display = 'none';
+    noChart.style.display = '';
+    return;
+  }
+
+  noChart.style.display = 'none';
+  img.style.display = 'block';
+  canvas.style.display = 'block';
+  overlay.style.display = 'block';
+
+  const drawHighlight = () => {
+    const w = img.offsetWidth;
+    const h = img.offsetHeight;
+    canvas.width = w; canvas.height = h;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+
+    const rowH = h / p.totalRows;
+    const rowIndex = p.totalRows - p.currentRow;
+    const y = rowIndex * rowH;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, 0, w, y);
+    ctx.fillRect(0, y + rowH, w, h - y - rowH);
+
+    ctx.strokeStyle = '#e94560';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, y + 1, w - 2, rowH - 2);
+
+    const col = activeColor(p.currentRow);
+    const colName = col === 'A' ? p.colorAName : p.colorBName;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    const label = `Row ${p.currentRow} · ${colName}`;
+    ctx.font = 'bold 11px sans-serif';
+    const tw = ctx.measureText(label).width;
+    ctx.fillRect(4, y + 3, tw + 10, 18);
+    ctx.fillStyle = '#e94560';
+    ctx.fillText(label, 9, y + 16);
+  };
+
+  if (img.src !== p.chartImage) {
+    chartImgLoaded = false;
+    img.onload = () => { chartImgLoaded = true; drawHighlight(); };
+    img.src = p.chartImage;
+  } else if (chartImgLoaded) {
+    drawHighlight();
+  }
+
+  overlay.onclick = (e) => {
+    const rect = overlay.getBoundingClientRect();
+    const relY = e.clientY - rect.top;
+    const h = rect.height;
+    const rowH = h / p.totalRows;
+    const rowIndexFromTop = Math.floor(relY / rowH);
+    const tappedRow = p.totalRows - rowIndexFromTop;
+    const clamped = Math.max(1, Math.min(p.totalRows, tappedRow));
+    p.currentRow = clamped;
+    p.currentStitch = 1;
+    saveAll();
+    renderTracker();
+    toast(`Jumped to Row ${clamped}`);
+  };
+}
+
+
+// ── STITCH MARKER ────────────────────────────────────────────────────────
+// An animated 📍 pin that drops at the current stitch position so you can
+// see at a glance exactly where you left off. Stored per-project.
+function renderStitchMarker(p, cs, colStart, colEnd) {
+  const overlay = document.getElementById('stitch-marker-overlay');
+  if (!overlay) return;
+  overlay.innerHTML = '';
+  const stitchMarker = p.stitchMarker;
+  if (!stitchMarker) return;
+
+  const g = p.chartGrid;
+  if (!g) return;
+
+  const c = g.cols - stitchMarker.stitch; // stitch 1 = rightmost column
+  const r = g.rows - stitchMarker.row; // canvas row index (row1=bottom)
+
+  if (c < colStart || c >= colEnd || r < 0 || r >= g.rows) return;
+
+  const pin = document.createElement('div');
+  pin.className = 'stitch-marker';
+  pin.textContent = '📍';
+  // Position: center of the cell, pinhead points down to the cell top
+  const xPx = (c - colStart) * cs + cs / 2;
+  const yPx = r * cs; // top of cell
+  pin.style.left = xPx + 'px';
+  pin.style.top = yPx + 'px';
+  overlay.style.width = (colEnd - colStart) * cs + 'px';
+  overlay.style.height = g.rows * cs + 'px';
+  overlay.appendChild(pin);
+}
+
+document.getElementById('btn-stitch-marker').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (p.stitchMarker && p.stitchMarker.row === p.currentRow && p.stitchMarker.stitch === p.currentStitch) {
+    p.stitchMarker = null;
+    toast('Stitch marker removed');
+  } else {
+    p.stitchMarker = { row: p.currentRow, stitch: p.currentStitch };
+    toast(`Marker placed at Row ${p.currentRow}, St ${p.currentStitch}`);
+  }
+  saveAll();
+  renderTracker();
+});
+
+// ── COUNTER BUTTONS ───────────────────────────────────────────────────────
+document.getElementById('row-plus').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (p.currentRow < p.totalRows) { p.currentRow++; p.currentStitch = 1; saveAll(); renderTracker(); }
+  else toast('Last row reached!');
+});
+document.getElementById('row-minus').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (p.currentRow > 1) { p.currentRow--; p.currentStitch = 1; saveAll(); renderTracker(); }
+  else toast('Already at row 1');
+});
+document.getElementById('stitch-plus').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (p.currentStitch < p.stitches) { p.currentStitch++; saveAll(); renderTracker(); }
+  else toast('Last stitch in row!');
+});
+document.getElementById('stitch-minus').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  if (p.currentStitch > 1) { p.currentStitch--; saveAll(); renderTracker(); }
+  else toast('Already at stitch 1');
+});
+// Jump by a full group of 10, landing on round numbers (10, 20, 30…) rather
+// than just adding/subtracting 10 from wherever you happen to be — this is
+// what makes it actually useful for lining up with the "10 stitches at a
+// time" windowed chart view. The regular ± buttons above are untouched, so
+// moving one stitch at a time to accurately log progress still works
+// exactly as before; this is purely an additional way to get around faster.
+document.getElementById('stitch-jump-plus').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  const next = Math.min(p.stitches, Math.floor(p.currentStitch / 10) * 10 + 10);
+  if (next > p.currentStitch) { p.currentStitch = next; saveAll(); renderTracker(); }
+  else toast('Last stitch in row!');
+});
+document.getElementById('stitch-jump-minus').addEventListener('click', () => {
+  const p = getProject(activeId); if (!p) return;
+  const prev = Math.max(1, (Math.ceil(p.currentStitch / 10) - 1) * 10);
+  if (prev < p.currentStitch) { p.currentStitch = prev; saveAll(); renderTracker(); }
+  else toast('Already at stitch 1');
+});
+
+// ── EDIT ──────────────────────────────────────────────────────────────────
+document.getElementById('btn-edit-project').addEventListener('click', () => openForm(activeId));
+
+// ── SETTINGS SCREEN ──────────────────────────────────────────────────────
+document.getElementById('btn-settings').addEventListener('click', () => {
+  document.getElementById('s-windowed-view').checked = !!settings.windowedView;
+  document.getElementById('s-window-size').value = settings.windowSize || STITCH_WINDOW;
+  showScreen('settings');
+});
+document.getElementById('s-windowed-view').addEventListener('change', e => {
+  settings.windowedView = e.target.checked;
+  saveSettings();
+  syncWindowViewUI();
+});
+document.getElementById('s-window-size').addEventListener('change', e => {
+  const v = parseInt(e.target.value);
+  settings.windowSize = (v && v >= 4) ? v : STITCH_WINDOW;
+  e.target.value = settings.windowSize;
+  saveSettings();
+});
+
+// ── BACK NAV ─────────────────────────────────────────────────────────────
+document.getElementById('nav-back').addEventListener('click', () => {
+  const fs = document.getElementById('screen-form');
+  const ss = document.getElementById('screen-settings');
+  const pbw = document.getElementById('screen-photo-bw');
+  const pch = document.getElementById('screen-photo-chart');
+  const ls = document.getElementById('screen-list');
+  const ps = document.getElementById('screen-project');
+  const ms = document.getElementById('screen-media');
+  const ts = document.getElementById('screen-tracker');
+  if (pch.classList.contains('active')) {
+    showScreen('photo-bw');
+    renderPhotoBwPreview();
+  } else if (pbw.classList.contains('active')) {
+    showScreen('home');
+  } else if (fs.classList.contains('active')) {
+    editingId ? openTracker(editingId) : showScreen('list');
+  } else if (ss.classList.contains('active')) {
+    showScreen('home');
+  } else if (ms.classList.contains('active')) {
+    openProjectScreen(activeId);
+  } else if (ts.classList.contains('active')) {
+    openProjectScreen(activeId);
+  } else if (ps.classList.contains('active')) {
+    showScreen('list');
+  } else if (ls.classList.contains('active')) {
+    showScreen('home');
+  } else {
+    showScreen('home');
+  }
+});
+
+document.getElementById('btn-legend').addEventListener('click', () => {
+  const pop = document.getElementById('chart-legend-pop');
+  pop.classList.toggle('open');
+  const p = getProject(activeId);
+  if (p) {
+    document.querySelector('.legend-swatch.legend-a').style.background = p.colorAHex;
+    document.querySelector('.legend-swatch.legend-b').style.background = p.colorBHex;
+    document.getElementById('legend-anchor-sym').textContent = p.adcSymbol || '⚓';
+  }
+});
+
+document.getElementById('btn-window-view').addEventListener('click', () => {
+  settings.windowedView = !settings.windowedView;
+  if (settings.windowedView) {
+    // Always start windowed mode showing exactly 10 stitches so the user
+    // gets a clean decade view regardless of previous zoom adjustments.
+    settings.windowSize = STITCH_WINDOW;
+  }
+  saveSettings();
+  syncWindowViewUI();
+  const p = getProject(activeId); if (p) renderChartGrid(p);
+});
+
+function syncWindowViewUI() {
+  document.getElementById('btn-window-view').classList.toggle('active', settings.windowedView);
+}
+
+// ── CHART SHARE CODES ────────────────────────────────────────────────────
+// A share code is the whole chart packed into text (no server needed), so it
+// works between any two phones. Format: "MCT1" + base64url(deflate(JSON)).
+// Progress (row/stitch) is never included; photos/videos only if opted in.
+
+function b64urlFromBytes(bytes) {
+  let bin = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function bytesFromB64url(str) {
+  let b = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (b.length % 4) b += '=';
+  const bin = atob(b);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function streamBytes(bytes, stream) {
+  const res = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+  return new Uint8Array(await res.arrayBuffer());
+}
+const HAS_CS = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+
+function packCells(g) {
+  const { rows, cols, cells } = g;
+  const bytes = new Uint8Array(Math.ceil(rows * cols * 2 / 8));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const idx = r * cols + c;
+    const val = (cells[r] && cells[r][c] != null) ? cells[r][c] : 0;
+    bytes[idx >> 2] |= (val & 3) << ((idx & 3) * 2);
+  }
+  return b64urlFromBytes(bytes);
+}
+function unpackCells(str, rows, cols) {
+  const data = bytesFromB64url(str);
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) { const idx = r * cols + c; row.push((data[idx >> 2] >> ((idx & 3) * 2)) & 3); }
+    cells.push(row);
+  }
+  return cells;
+}
+
+async function buildShareCode(p, name, includeMedia) {
+  const g = p.chartGrid;
+  const payload = {
+    v: 1, n: name || '', rows: g.rows, cols: g.cols, c: packCells(g),
+    an: p.colorAName, ah: p.colorAHex, bn: p.colorBName, bh: p.colorBHex,
+    s: p.adcSymbol || '⚓', rev: !!p.reversible
+  };
+  if (includeMedia && p.media && p.media.length) payload.m = p.media.map(m => ({ type: m.type, dataUrl: m.dataUrl, name: m.name }));
+  const raw = new TextEncoder().encode(JSON.stringify(payload));
+  if (HAS_CS) return 'MCT1' + b64urlFromBytes(await streamBytes(raw, new CompressionStream('deflate-raw')));
+  return 'MCT0' + b64urlFromBytes(raw);
+}
+async function parseShareCode(text) {
+  const t = text.replace(/\s+/g, '');
+  const tag = t.slice(0, 4);
+  if (tag !== 'MCT1' && tag !== 'MCT0') return null;
+  try {
+    let bytes = bytesFromB64url(t.slice(4));
+    if (tag === 'MCT1') {
+      if (!HAS_CS) return 'nocs';
+      bytes = await streamBytes(bytes, new DecompressionStream('deflate-raw'));
+    }
+    const d = JSON.parse(new TextDecoder().decode(bytes));
+    if (!d || !(d.rows >= 1 && d.rows <= 2000 && d.cols >= 1 && d.cols <= 2000)) return null;
+    d.cells = unpackCells(d.c, d.rows, d.cols);
+    return d;
+  } catch (e) { return null; }
+}
+
+function setShareButtons(has) {
+  document.getElementById('btn-share-copy').style.display = has ? '' : 'none';
+  document.getElementById('btn-share-send').style.display = has ? '' : 'none';
+}
+
+document.getElementById('btn-share-generate').addEventListener('click', async () => {
+  const p = getProject(activeId);
+  if (!p || !p.chartGrid) { toast('This project has no imported chart to share'); return; }
+  const name = document.getElementById('share-name-input').value.trim();
+  const inc = document.getElementById('share-include-media').checked;
+  const display = document.getElementById('share-code-display');
+  display.value = 'Generating…';
+  try {
+    const code = await buildShareCode(p, name, inc);
+    display.value = code;
+    setShareButtons(true);
+    document.getElementById('share-code-hint').textContent = 'Code ready (' + Math.round(code.length / 1000) + 'k characters). Copy it or tap Send, then paste it into Import Shared Chart on the other phone.';
+  } catch (e) { display.value = ''; toast('Could not generate code'); }
+});
+
+document.getElementById('btn-share-copy').addEventListener('click', async () => {
+  const el = document.getElementById('share-code-display');
+  const code = el.value;
+  if (!code) return;
+  try { await navigator.clipboard.writeText(code); toast('Code copied!'); }
+  catch (e) { el.removeAttribute('readonly'); el.focus(); el.select(); try { document.execCommand('copy'); toast('Code copied!'); } catch (e2) { toast('Select the code and copy it manually'); } el.setAttribute('readonly', ''); }
+});
+document.getElementById('btn-share-send').addEventListener('click', async () => {
+  const code = document.getElementById('share-code-display').value;
+  if (!code) return;
+  if (navigator.share) { try { await navigator.share({ title: 'Mosaic Tracker chart', text: code }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  document.getElementById('btn-share-copy').click();
+});
+
+document.getElementById('btn-redeem-paste').addEventListener('click', async () => {
+  try { document.getElementById('redeem-input').value = await navigator.clipboard.readText(); }
+  catch (e) { toast('Long-press the box and choose Paste'); }
+});
+
+document.getElementById('btn-redeem').addEventListener('click', async () => {
+  const status = document.getElementById('redeem-status');
+  const raw = document.getElementById('redeem-input').value;
+  status.style.color = '';
+  if (!raw.trim()) { status.textContent = 'Paste a share code first.'; return; }
+  status.textContent = 'Reading code…';
+  const d = await parseShareCode(raw);
+  if (d === 'nocs') { status.textContent = 'This phone cannot read this code type. Ask the sender to update the app.'; return; }
+  if (!d) { status.textContent = 'That code isn’t valid. Make sure the whole code was copied.'; return; }
+  const media = Array.isArray(d.m) ? d.m.map(m => ({ id: uid(), type: m.type, dataUrl: m.dataUrl, name: m.name, addedAt: Date.now() })) : [];
+  const p = {
+    id: uid(),
+    name: d.n || 'Shared Chart',
+    colorAName: d.an || 'Color A', colorAHex: d.ah || '#f5e6c8',
+    colorBName: d.bn || 'Color B', colorBHex: d.bh || '#2a7f7f',
+    adcSymbol: d.s || '⚓', reversible: !!d.rev,
+    totalRows: d.rows, stitches: d.cols,
+    chartGrid: { rows: d.rows, cols: d.cols, cells: d.cells }, chartSource: 'grid', chartImage: null,
+    currentRow: 1, currentStitch: 1, media
+  };
+  projects.push(p);
+  await saveAll();
+  renderList();
+  document.getElementById('redeem-input').value = '';
+  status.style.color = 'var(--success)';
+  status.textContent = '✓ Chart imported! Find it in My Projects.';
+  setTimeout(() => { status.textContent = ''; status.style.color = ''; }, 4000);
+  toast('Chart imported successfully!');
+});
+
+function refreshSharePanel(p) {
+  const display = document.getElementById('share-code-display');
+  display.value = '';
+  setShareButtons(false);
+  document.getElementById('share-name-input').value = p ? (p.name || '') : '';
+  document.getElementById('share-include-media').checked = false;
+  document.getElementById('share-code-hint').textContent = (p && p.chartGrid)
+    ? 'Tap Generate, then copy or send the code. The other person pastes it into Import Shared Chart. Only the chart is shared, never your row or stitch progress.'
+    : 'Import a chart first, then generate a share code.';
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+(async () => {
+  await loadAll();
+  await loadSettings();
+  await loadCustomColors();
+  syncWindowViewUI();
+  renderList();
+})();
+
+// ── SAVE ON APP CLOSE / BACKGROUND ──────────────────────────────────────
+// Android WebView fires visibilitychange when the app is backgrounded and
+// pagehide when the WebView is being destroyed.  Both use synchronous
+// localStorage so the write completes before the process is suspended.
+function saveAllSync() {
+  // Synchronous save for app-backgrounded / destroyed events.
+  // Uses window.storage (the Java StorageBridge), falling back to localStorage.
+  function syncSet(key, value) {
+    try {
+      if (window.storage && typeof window.storage.set === 'function') {
+        window.storage.set(key, value); // synchronous Java bridge
+      } else {
+        localStorage.setItem(key, value);
+      }
+    } catch(e) { try { localStorage.setItem(key, value); } catch(e2) {} }
+  }
+  syncSet('mc_projects', JSON.stringify(projects));
+  syncSet('mc_settings', JSON.stringify(settings));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveAllSync();
+});
+window.addEventListener('pagehide', saveAllSync);
+
+</script>
+</body>
+</html>

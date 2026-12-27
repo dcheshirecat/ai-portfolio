@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../demo-storage.js"></script><script src="demo.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>ትግርኛ — Learn Tigrinya</title>
+<meta name="theme-color" content="#14100c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav class="nav" aria-label="Main">
+  <button class="nav-btn active" id="nb-home" onclick="goNav('home')" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Home</span></button>
+  <button class="nav-btn" id="nb-practice" onclick="goNav('practice')" aria-label="Practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span>Practice</span></button>
+  <button class="nav-btn" id="nb-learn" onclick="goNav('learn')" aria-label="Learn"><svg viewBox="0 0 24 24"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5Z"/><path d="M12 6v13.5"/></svg><span>Learn</span></button>
+  <button class="nav-btn" id="nb-stories" onclick="goNav('stories')" aria-label="Stories"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/></svg><span>Stories</span></button>
+  <button class="nav-btn" id="nb-prog" onclick="goNav('prog')" aria-label="Me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.6-4 4.6-6 8-6s6.4 2 8 6"/></svg><span>Me</span></button>
+</nav>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="scroll-area">
+    <div class="hm-top">
+      <div>
+        <div class="hm-hello">ሰላም! 👋</div>
+        <div class="hm-title">Learn Tigrinya</div>
+      </div>
+      <div class="hm-pills">
+        <span class="pill pill-lv" id="h-level">Lv 1</span>
+        <span class="pill pill-coin">🪙 <span id="h-coins">0</span></span>
+        <button class="h-avatar" id="h-avatar" onclick="goNav('prog')" aria-label="Your profile"></button>
+      </div>
+    </div>
+
+    <div class="hm-goal">
+      <div class="ring">
+        <svg viewBox="0 0 80 80"><circle class="r-bg" cx="40" cy="40" r="34"/><circle class="r-fg" id="h-ring" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg>
+        <div class="ring-txt"><span class="ring-n" id="h-goal-n">0</span><span class="ring-l" id="h-goal-l">of 20 today</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-streak" id="h-streak-line">🔥 <span id="h-days">0</span>-day streak</div>
+        <div class="goal-sub"><span id="h-words">0</span> words learned · best run <span id="h-streak">0</span></div>
+        <div class="goal-xp"><span id="h-lvname">Level 1</span><span id="h-xp">0 / 100 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill" id="h-xpbar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="sec-label">Your path</div>
+    <div class="unit-card home" id="h-path"></div>
+
+    <button class="hm-review" id="h-review" onclick="startReview()">
+      <div class="hmr-ico">🧠</div>
+      <div class="hmr-txt"><div class="hmr-title">Daily Review</div><div class="hmr-sub" id="h-review-sub">Loading…</div></div>
+      <div class="hmr-go">Start</div>
+    </button>
+
+    <button class="tip-card" id="h-script-tip" hidden onclick="openLearnTab('script')">
+      <span class="tip-ge ge">ሀ ለ ሐ</span>
+      <span class="tip-txt"><b>New to the script?</b><span>Meet the alphabet: 32 letter families, 7 vowel sounds each.</span></span>
+      <span class="uc-link">Start ›</span>
+    </button>
+
+    <button class="more-practice pet-card" id="h-pet" onclick="goNav('pet')"></button>
+
+    <button class="more-practice" onclick="goNav('practice')">
+      <span class="tile-ico">🎯</span><span class="tip-txt"><b>More practice</b><span>Listening, typing, Talk to… and 6 word games</span></span><span class="uc-link">›</span>
+    </button>
+
+    <div class="sec-label">Study</div>
+    <div class="wide-row">
+      <button class="tile" onclick="openLearnTab('script')"><span class="tile-ico">✍️</span><span class="tile-name">Alphabet<br><span style="font-weight:500;color:var(--smoke);font-size:0.68rem">read · trace · quiz</span></span></button>
+      <button class="tile" onclick="openLearnTab('grammar')"><span class="tile-ico">📝</span><span class="tile-name">Grammar<br><span style="font-weight:500;color:var(--smoke);font-size:0.68rem">10 short lessons</span></span></button>
+    </div>
+
+    <div class="daily-card" onclick="speakDaily()">
+      <div class="daily-ico">📅</div>
+      <div class="daily-txt">
+        <div class="daily-label">Word of the Day</div>
+        <div class="daily-ge ge" id="daily-ge">ሰላም</div>
+        <div class="daily-en" id="daily-en">hello / peace</div>
+      </div>
+      <button class="tts-btn" onclick="event.stopPropagation();speakDaily()" style="margin-top:0;flex-shrink:0" aria-label="Listen">🔊</button>
+    </div>
+    <div class="sgap"></div>
+  </div>
+</div>
+
+<!-- PLAY / CAT -->
+<div class="screen" id="screen-play">
+  <div class="page-header"><div class="back" onclick="goNav('home')">←</div><div class="page-title" id="play-title">Choose Category</div></div>
+  <div class="scroll-area" style="padding-bottom:80px"><div class="cat-grid" id="cat-grid"></div></div>
+</div>
+
+<!-- FLASHCARD -->
+<div class="screen" id="screen-flash">
+  <div class="ex-hdr"><button class="back" onclick="exitLesson('play')" aria-label="Close lesson">✕</button><div class="ex-bar"><div class="hdr-bar"></div></div><div class="ex-count" id="fc-prog">1/12</div><div class="run" id="fc-str" title="Correct answers in a row">⚡ 0</div></div>
+  <div class="fc-area">
+    <div class="flashcard" id="flashcard" onclick="fcFlip()">
+      <div class="fc-inner">
+        <div class="fc-face fc-front">
+          <div class="fc-ge ge" id="fc-ge"></div>
+          <button class="tts-btn" id="fc-tts" onclick="event.stopPropagation();speakCurrent()">🔊 Listen</button>
+          <div class="fc-tap">tap card to reveal</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-en" id="fc-en"></div>
+          <div class="fc-tr" id="fc-tr"></div>
+          <div class="fc-tip" id="fc-tip"></div>
+          <div class="fc-note" id="fc-note"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fc-btns" id="fc-btns" style="display:none">
+      <button class="fc-btn fc-again" onclick="fcAns(false)">🔄 Again</button>
+      <button class="fc-btn fc-got" onclick="fcAns(true)">✓ Got It!</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="screen-quiz">
+  <div class="ex-hdr"><button class="back" onclick="exitLesson('play')" aria-label="Close lesson">✕</button><div class="ex-bar"><div class="hdr-bar"></div></div><div class="ex-count" id="qz-prog">1 / 10</div><div class="run" id="qz-str" title="Correct answers in a row">⚡ 0</div></div>
+  <div class="quiz-scroll">
+    <div class="quiz-word">
+      <div class="q-ge ge" id="q-ge"></div>
+      <div class="q-tr" id="q-tr"></div>
+      <button class="tts-btn" id="q-tts" onclick="speakCurrent()">🔊 Listen</button>
+    </div>
+    <div class="q-prompt" id="q-prompt"></div>
+    <div class="opts" id="opts"></div>
+    <div class="q-result" id="q-result"></div>
+    <div style="height:0.5rem"></div>
+  </div>
+</div>
+
+<!-- MATCH -->
+<div class="screen" id="screen-match">
+  <div class="ex-hdr"><button class="back" onclick="stopMatch();exitLesson('play')" aria-label="Close lesson">✕</button><div class="ex-bar"><div class="hdr-bar"></div></div><div class="ex-count" id="m-timer">0:00</div><div class="run" id="m-str" title="Correct answers in a row">⚡ 0</div></div>
+  <div class="match-info" id="m-info">Tap Tigrinya word then its English match</div>
+  <div class="match-grid" id="m-grid"></div>
+  <div id="m-result"></div>
+</div>
+
+<!-- WORD HUNT -->
+<div class="screen" id="screen-search">
+  <div class="ex-hdr"><button class="back" onclick="exitLesson('play')" aria-label="Close lesson">✕</button><div class="ex-bar"><div class="hdr-bar"></div></div><div class="ex-count" id="ws-found" data-done="1">0/5</div><div class="run" id="ws-str" title="Correct answers in a row">⚡ 0</div></div>
+  <div class="scroll-area" style="padding-bottom:80px">
+    <div class="ws-grid" id="ws-grid"></div>
+    <div class="ws-words" id="ws-words"></div>
+    <div id="ws-result"></div>
+  </div>
+</div>
+
+<!-- SCRIPT -->
+
+
+<!-- GRAMMAR -->
+
+
+<!-- CARDS -->
+
+
+<!-- PROGRESS -->
+<div class="screen" id="screen-wordbuild">
+  <div class="ex-hdr"><button class="back" onclick="exitLesson('home')" aria-label="Close lesson">✕</button><div class="ex-bar"><div class="hdr-bar"></div></div><div class="ex-count" id="wb-prog">1 / 24</div><div class="run" id="wb-str" title="Correct answers in a row">⚡ 0</div></div>
+  <div class="scroll-area" style="padding-bottom:80px">
+    <div style="margin:0 1rem 0.65rem">
+      <!-- Word display card -->
+      <div style="background:var(--card2);border:1px solid rgba(212,160,23,0.2);border-radius:18px;padding:1.25rem;text-align:center;margin-bottom:0.75rem">
+        <div style="font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--smoke);margin-bottom:0.5rem" id="wb-cat-label">Greetings</div>
+        <div style="font-size:1.5rem;font-weight:800;color:var(--sand);margin-bottom:0.25rem" id="wb-english">hello / peace</div>
+        <div style="font-size:0.78rem;font-style:italic;color:var(--gold);margin-bottom:0.5rem" id="wb-roman">selam</div>
+        <button onclick="speakWB()" class="tts-btn">🔊 Listen</button>
+      </div>
+      <!-- Assembly zone -->
+      <div style="font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--smoke);margin-bottom:0.35rem">Tap syllables in order to spell the word</div>
+      <div id="wb-zone" style="background:rgba(212,160,23,0.04);border:2px dashed rgba(212,160,23,0.25);border-radius:14px;min-height:60px;padding:0.75rem;display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-bottom:0.65rem">
+        <span id="wb-zone-hint" style="font-size:0.72rem;color:rgba(240,230,211,0.25);font-style:italic">Tap syllable tiles below →</span>
+      </div>
+      <!-- Syllable bank -->
+      <div id="wb-bank" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;justify-content:center"></div>
+      <!-- Actions -->
+      <div style="display:flex;gap:0.5rem;margin-bottom:0.65rem">
+        <button onclick="wbCheck()" style="flex:1;padding:0.85rem;background:var(--green);border:none;border-radius:12px;color:#fff;font-family:inherit;font-weight:700;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer">✓ Check</button>
+        <button onclick="wbReset()" style="flex:0 0 80px;padding:0.85rem;background:rgba(240,230,211,0.07);border:1px solid var(--border);border-radius:12px;color:var(--smoke);font-family:inherit;font-weight:700;font-size:0.78rem;cursor:pointer">↺ Clear</button>
+      </div>
+      <!-- Result box -->
+      <div id="wb-result" style="display:none;border-radius:12px;padding:0.8rem 0.9rem;font-size:0.8rem;line-height:1.6;margin-bottom:0.5rem"></div>
+      <!-- Progress dots -->
+      <div id="wb-dots" style="display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.75rem"></div>
+    </div>
+    <div class="sgap"></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-prog">
+  <div class="page-header"><div class="page-title">Me</div></div>
+  <div class="scroll-area" style="padding-bottom:80px"><div class="prog-list" id="prog-list"></div></div>
+</div>
+
+<!-- BUILD SCREEN --><div class="screen" id="screen-build">  <div class="ex-hdr"><button class="back" onclick="exitLesson('home')" aria-label="Close lesson">✕</button><div class="ex-bar"><div class="hdr-bar"></div></div><div class="ex-count" id="bd-prog">1 / 20</div><div class="run" id="bd-str" title="Correct answers in a row">⚡ 0</div></div>  <div class="scroll-area" style="padding-bottom:80px">    <div style="margin:0 1rem 0.65rem">      <div style="font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--smoke);margin-bottom:0.35rem" id="bd-type-label">Build the sentence</div>      <div style="background:var(--card2);border:1px solid rgba(212,160,23,0.18);border-radius:14px;padding:0.9rem 1rem;margin-bottom:0.65rem">        <div style="font-size:0.75rem;color:var(--smoke);margin-bottom:0.3rem" id="bd-english"></div>        <div style="font-size:0.62rem;font-style:italic;color:rgba(240,230,211,0.35)" id="bd-hint"></div>      </div>      <!-- Drop zone -->      <div id="bd-zone" style="background:rgba(212,160,23,0.05);border:2px dashed rgba(212,160,23,0.2);border-radius:14px;min-height:56px;padding:0.6rem;display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;margin-bottom:0.65rem;transition:border-color 0.2s">        <span style="font-size:0.7rem;color:rgba(240,230,211,0.25);font-style:italic" id="bd-zone-hint">Tap words below to place them here</span>      </div>      <!-- Word bank -->      <div id="bd-bank" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.75rem"></div>      <!-- Actions -->      <div style="display:flex;gap:0.5rem;margin-bottom:0.65rem">        <button onclick="bdCheck()" style="flex:1;padding:0.8rem;background:var(--green);border:none;border-radius:12px;color:#fff;font-family:inherit;font-weight:700;font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer">✓ Check</button>        <button onclick="bdReset()" style="flex:0 0 80px;padding:0.8rem;background:rgba(240,230,211,0.07);border:1px solid var(--border);border-radius:12px;color:var(--smoke);font-family:inherit;font-weight:700;font-size:0.78rem;cursor:pointer">↺ Reset</button>        <button onclick="bdSpeak()" style="flex:0 0 52px;padding:0.8rem;background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.2);border-radius:12px;color:var(--gold);font-family:inherit;font-size:1rem;cursor:pointer">🔊</button>      </div>      <div id="bd-result" style="display:none;border-radius:12px;padding:0.75rem 0.9rem;font-size:0.8rem;line-height:1.6;margin-bottom:0.5rem"></div>    </div>    <!-- Progress mini-list -->    <div style="margin:0 1rem">      <div style="font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--smoke);margin-bottom:0.4rem">All Exercises</div>      <div id="bd-list" style="display:flex;flex-direction:column;gap:0.4rem"></div>    </div>    <div class="sgap"></div>  </div></div>
+
+<!-- WORD POPUP (tap story words) -->
+<div class="word-popup hidden" id="word-popup">
+  <button class="wp-close" onclick="closeWordPopup()">✕</button>
+  <div class="wp-ge ge" id="wp-ge"></div>
+  <div class="wp-tr" id="wp-tr"></div>
+  <div class="wp-en" id="wp-en"></div>
+  <button class="tts-btn" onclick="speakPopupWord()" style="margin-top:0.4rem">🔊 Listen</button>
+</div>
+
+<!-- LEARN: Script + Grammar + Culture + Dialect -->
+<div class="screen" id="screen-learn">
+  <div class="page-header"><div class="page-title">📚 Learn</div></div>
+  <div style="display:flex;gap:0.4rem;padding:0 1rem 0.6rem;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0">
+    <button class="ptab" id="ltab-script" onclick="switchLearnTab('script')">✍️ Script</button>
+    <button class="ptab" id="ltab-grammar" onclick="switchLearnTab('grammar')">📝 Grammar</button>
+    <button class="ptab" id="ltab-culture" onclick="switchLearnTab('culture')">🏛️ Culture</button>
+    <button class="ptab" id="ltab-dialect" onclick="switchLearnTab('dialect')">🗺️ Dialect</button>
+  </div>
+  <div id="learn-script-pane" class="scroll-area" style="padding-bottom:72px">
+    <div style="display:flex;gap:0.35rem;padding:0 1rem 0.55rem">
+      <button class="ptab" style="flex:1" id="stab-chart" onclick="switchScriptTab('chart')">Chart</button>
+      <button class="ptab" style="flex:1" id="stab-write" onclick="switchScriptTab('write')">Trace</button>
+      <button class="ptab" style="flex:1" id="stab-rquiz" onclick="switchScriptTab('rquiz')">Quiz</button>
+    </div>
+    <div id="stab-chart-pane2">
+      <div style="margin:0 1rem 0.6rem;background:var(--card);border:1px solid rgba(212,160,23,0.15);border-radius:14px;padding:0.78rem 0.9rem">
+        <div style="font-size:0.7rem;font-weight:700;color:var(--gold);margin-bottom:0.25rem;letter-spacing:0.1em;text-transform:uppercase">The Ge'ez Fidel (ፊደል)</div>
+        <div style="font-size:0.68rem;color:var(--smoke);line-height:1.6">Tigrinya uses the ancient <strong style="color:var(--sand)">Ge'ez script</strong> — an <strong style="color:var(--sand)">abugida</strong> where each character is consonant+vowel. 7 vowel orders · 32 families. Tap any character to explore and hear it.</div>
+      </div>
+      <div style="display:flex;gap:2px;padding:0 1rem 0.22rem" id="vowel-hdr2"></div>
+      <div id="fidel-chart2"></div>
+      <div style="margin:0.6rem 1rem;background:var(--card2);border:1px solid rgba(212,160,23,0.2);border-radius:14px;padding:0.9rem 1rem;animation:popIn 0.25s ease;display:none" id="fidel-detail2"></div>
+      <div style="height:0.7rem"></div>
+    </div>
+    <div id="stab-write-pane2" style="display:none">
+      <div style="padding:0 1rem 0.45rem;font-size:0.58rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--smoke)">Pick a character to trace</div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.32rem;padding:0 1rem 0.6rem" id="write-char-pick2"></div>
+      <div style="margin:0 1rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:0.38rem">
+        <div style="font-size:0.56rem;letter-spacing:0.07em;text-transform:uppercase;color:var(--smoke)">Draw with finger · trace the ghost</div>
+        <button onclick="showGuideAnim()" style="background:rgba(212,160,23,0.1);border:1px solid rgba(212,160,23,0.25);border-radius:7px;padding:0.22rem 0.55rem;font-size:0.6rem;color:var(--gold);cursor:pointer;font-family:inherit">▶ Guide</button>
+      </div>
+      <div style="margin:0 1rem 0.42rem;position:relative">
+        <div style="position:absolute;font-family:var(--font-ge);top:50%;left:50%;transform:translate(-50%,-50%);font-size:7rem;color:rgba(212,160,23,0.07);pointer-events:none;user-select:none;line-height:1" id="trace-char2">ሀ</div>
+        <canvas id="guideCanvas2" height="220" style="display:block;width:100%;position:absolute;top:0;left:0;border-radius:13px;pointer-events:none;opacity:0;transition:opacity 0.3s;height:220px"></canvas>
+        <canvas id="writeCanvas2" height="220" style="display:block;width:100%;border-radius:13px;border:3px solid rgba(212,160,23,0.18);background:#1a1009;cursor:crosshair;touch-action:none;transition:border-color 0.4s"></canvas>
+      </div>
+      <div style="display:flex;gap:0.5rem;margin:0 1rem 0.38rem;align-items:center">
+        <div style="flex:1;font-size:0.74rem;font-weight:700;height:1.5rem" id="accuracy-badge2"></div>
+        <div style="font-size:0.6rem;color:var(--smoke)" id="stroke-count2"></div>
+      </div>
+      <div style="margin:0 1rem 0.5rem;background:var(--card);border-radius:11px;padding:0.55rem;font-size:0.65rem;color:var(--smoke)" id="hw-result2"></div>
+      <div style="display:flex;gap:0.48rem;margin:0 1rem 0.6rem">
+        <button onclick="clearCanvas2()" style="flex:1;padding:0.65rem;border:none;border-radius:10px;font-family:inherit;font-size:0.68rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;cursor:pointer;background:rgba(155,35,53,0.15);color:#e05565;border:1px solid rgba(155,35,53,0.25)">🗑 Clear</button>
+        <button onclick="undoStroke2()" style="flex:0 0 66px;padding:0.65rem;border:none;border-radius:10px;font-family:inherit;font-size:0.68rem;font-weight:700;cursor:pointer;background:rgba(212,160,23,0.1);color:var(--gold);border:1px solid rgba(212,160,23,0.2)">↩ Undo</button>
+        <button onclick="claimWriteXP2()" style="flex:1;padding:0.65rem;border:none;border-radius:10px;font-family:inherit;font-size:0.68rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;cursor:pointer;background:rgba(74,124,89,0.15);color:#6ab387;border:1px solid rgba(74,124,89,0.25)">✓ Done +10XP</button>
+      </div>
+      <div style="margin:0 1rem 1rem;background:var(--card);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:0.6rem 0.8rem;font-size:0.66rem;color:var(--smoke);line-height:1.55"><strong style="color:var(--gold);display:block;font-size:0.55rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.18rem">Handwriting Recognition</strong>After lifting your finger the app identifies which Ge'ez character your drawing most resembles. Press <strong style="color:var(--gold)">▶ Guide</strong> for stroke hints. Undo removes your last stroke.</div>
+      <div style="height:0.7rem"></div>
+    </div>
+    <div id="stab-rquiz-pane2" style="display:none">
+      <div style="margin:0 1rem 0.7rem;background:var(--card2);border:1px solid rgba(212,160,23,0.18);border-radius:16px;padding:1.1rem;text-align:center">
+        <div style="font-family:var(--font-ge);font-size:3.5rem;color:var(--sand)" id="rq-ge2">ሀ</div>
+        <button class="tts-btn" onclick="speakFidel2()">🔊 Listen</button>
+        <div style="font-size:0.76rem;color:var(--smoke);margin-top:0.38rem" id="rq-prompt2">What sound does this make?</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;padding:0 1rem" id="rq-opts2"></div>
+      <div style="margin:0.6rem 1rem 0" id="rq-result2"></div>
+    </div>
+  </div>
+  <div id="learn-grammar-pane" class="scroll-area" style="padding-bottom:72px;display:none">
+    <div style="display:flex;gap:0.35rem;padding:0 1rem 0.55rem;overflow-x:auto" id="grammar-tabs2"></div>
+    <div id="grammar-content2"></div>
+  </div>
+  <div id="learn-culture-pane" class="scroll-area" style="padding-bottom:72px;display:none">
+    <div style="padding:0 1rem 0.5rem;font-size:0.7rem;color:var(--smoke);line-height:1.6">Tap any topic to explore Eritrean culture in depth. +5 XP per topic.</div>
+    <div id="culture-list"></div>
+    <div style="height:0.7rem"></div>
+  </div>
+  <div id="learn-dialect-pane" class="scroll-area" style="padding-bottom:72px;display:none">
+    <div style="padding:0 1rem 0.5rem">
+      <div style="background:var(--card);border:1px solid rgba(74,144,217,0.2);border-radius:13px;padding:0.82rem;margin-bottom:0.55rem">
+        <div style="font-size:0.68rem;font-weight:700;color:#4a90d9;margin-bottom:0.25rem;letter-spacing:0.07em;text-transform:uppercase">Eritrean vs. Tigray Tigrinya</div>
+        <div style="font-size:0.7rem;color:var(--smoke);line-height:1.65">Tigrinya is spoken in <strong style="color:#4a90d9">Eritrea</strong> and the <strong style="color:#b44fd4">Tigray region</strong> of Ethiopia. Mutually intelligible, but with vocabulary, loanword, and grammar differences. This section highlights key distinctions.</div>
+      </div>
+    </div>
+    <div id="dialect-list"></div>
+    <div style="height:0.7rem"></div>
+  </div>
+</div>
+
+<!-- STORIES + CONVERSATIONS -->
+<div class="screen" id="screen-stories">
+  <div class="page-header"><div class="page-title">📖 Stories &amp; Conversations</div></div>
+  <div style="display:flex;gap:0.38rem;padding:0 1rem 0.6rem;flex-shrink:0">
+    <button style="flex:1;padding:0.5rem;border-radius:9px;font-size:0.62rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;cursor:pointer;border:1px solid;transition:all 0.2s" id="stb-stories" onclick="switchStoryTab('stories')">📖 Stories</button>
+    <button style="flex:1;padding:0.5rem;border-radius:9px;font-size:0.62rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;cursor:pointer;border:1px solid;transition:all 0.2s" id="stb-convo" onclick="switchStoryTab('convo')">💬 Conversations</button>
+  </div>
+  <div id="stories-pane" class="scroll-area" style="padding-bottom:72px">
+    <div class="story-list" id="story-list"></div>
+    <div style="height:0.7rem"></div>
+  </div>
+  <div id="convo-pane" class="scroll-area" style="padding-bottom:72px;display:none">
+    <div style="padding:0 1rem 0.5rem;font-size:0.7rem;color:var(--smoke);line-height:1.6">Practice real-life Tigrinya. Choose the best response. +15 XP per scenario.</div>
+    <div class="convo-list" id="convo-list"></div>
+    <div style="height:0.7rem"></div>
+  </div>
+</div>
+
+<!-- STORY READER -->
+<div class="screen" id="screen-story-reader">
+  <div class="game-hdr">
+    <button class="back" onclick="exitLesson('stories')" aria-label="Back">←</button>
+    <div class="g-prog" id="sr-title" style="color:var(--sand);font-size:0.82rem"></div>
+    <button class="tts-btn" onclick="speakStoryLine()" style="margin-top:0">🔊</button>
+  </div>
+  <div class="scroll-area" style="padding:0.5rem 1rem 72px">
+    <div style="font-size:0.58rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--smoke);margin-bottom:0.7rem">Tap any Tigrinya word to see its meaning</div>
+    <div id="story-content"></div>
+    <div style="height:0.7rem"></div>
+  </div>
+</div>
+
+<!-- CONVERSATION -->
+<div class="screen" id="screen-convo">
+  <div class="game-hdr">
+    <button class="back" onclick="exitLesson('stories')" aria-label="Back">←</button>
+    <div class="g-prog" id="cv-title" style="color:var(--sand);font-size:0.82rem"></div>
+    <div class="g-streak" id="cv-str">🔥 0</div>
+  </div>
+  <div class="scroll-area" style="padding-bottom:72px">
+    <div class="convo-scene"><div class="convo-scene-label" id="cv-scene-label">Scene</div><div class="convo-scene-text" id="cv-scene-text"></div></div>
+    <div class="convo-bubbles" id="cv-bubbles"></div>
+    <div class="convo-choices" id="cv-choices"></div>
+    <div class="convo-fb" id="cv-fb"></div>
+    <div id="cv-next-wrap"></div>
+    <div style="height:0.7rem"></div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+
+
+<!-- ═══ PRACTICE TAB ═══ -->
+<div class="screen" id="screen-practice">
+  <div class="page-header"><div class="page-title">Practice</div></div>
+  <div class="scroll-area">
+    <div class="sec-label" style="margin-top:0.2rem">Keep words fresh</div>
+    <div class="p-grid wide">
+      <button class="p-tile" onclick="startReview()"><span class="p-ico">🧠</span><span class="p-txt"><b>Daily Review</b><span id="pr-review-sub"></span></span></button>
+      <button class="p-tile" onclick="startWeak()"><span class="p-ico">🩹</span><span class="p-txt"><b>Practise your mistakes</b><span id="pr-weak-sub"></span></span></button>
+    </div>
+    <div class="sec-label">Skills</div>
+    <div class="p-grid">
+      <button class="p-tile" onclick="startListen('pick')"><span class="p-ico">🎧</span><span class="p-txt"><b>Listen</b><span>Hear a word, pick it</span></span></button>
+      <button class="p-tile" onclick="startListen('type')"><span class="p-ico">⌨️</span><span class="p-txt"><b>Type it</b><span>Spell in fidel</span></span></button>
+      <button class="p-tile" onclick="startGender()"><span class="p-ico">👥</span><span class="p-txt"><b>Talk to…</b><span>Man, woman or group</span></span></button>
+      <button class="p-tile" onclick="goNav('build')"><span class="p-ico">🧩</span><span class="p-txt"><b>Sentences</b><span>Put words in order</span></span></button>
+    </div>
+    <div class="sec-label">Word games</div>
+    <div class="p-grid">
+      <button class="p-tile" onclick="startMode('quiz')"><span class="p-ico">❓</span><span class="p-txt"><b>Quiz</b><span>Pick the meaning</span></span></button>
+      <button class="p-tile" onclick="startMode('flash')"><span class="p-ico">🃏</span><span class="p-txt"><b>Flashcards</b><span>Flip and recall</span></span></button>
+      <button class="p-tile" onclick="startMode('match')"><span class="p-ico">🔗</span><span class="p-txt"><b>Match</b><span>Pair words fast</span></span></button>
+      <button class="p-tile" onclick="startMode('search')"><span class="p-ico">🔎</span><span class="p-txt"><b>Word Hunt</b><span>Find hidden words</span></span></button>
+      <button class="p-tile" onclick="goNav('wordbuild')"><span class="p-ico">🔡</span><span class="p-txt"><b>Spell</b><span>Build from syllables</span></span></button>
+    </div>
+    <div class="sgap"></div>
+  </div>
+</div>
+
+<!-- ═══ PET ═══ -->
+<div class="screen" id="screen-pet">
+  <div class="page-header"><button class="back" onclick="goNav('prog')" aria-label="Back to Me">←</button><div class="page-title">Your pet</div></div>
+  <div class="scroll-area"><div class="ex-body" id="pet-body" style="padding-top:0"></div></div>
+</div>
+
+<!-- ═══ SHOP ═══ -->
+<div class="screen" id="screen-shop">
+  <div class="page-header"><button class="back" onclick="goNav(S.pet?'pet':'prog')" aria-label="Back">←</button><div class="page-title">Shop</div><span class="pill pill-coin" style="margin-left:auto">🪙 <span id="shop-coins">0</span></span></div>
+  <div class="seg" id="shop-tabs" style="margin:0 1rem 0.8rem"><button data-t="acc" onclick="shopTab='acc';renderShop()">Accessories</button><button data-t="food" onclick="shopTab='food';renderShop()">Food</button><button data-t="toy" onclick="shopTab='toy';renderShop()">Toys</button></div>
+  <div class="scroll-area"><div class="ex-body" id="shop-list" style="padding-top:0"></div></div>
+</div>
+
+<!-- ═══ AVATAR EDITOR ═══ -->
+<div class="screen" id="screen-avatar">
+  <div class="ex-hdr"><button class="back" onclick="goNav('prog')" aria-label="Cancel">✕</button><div style="flex:1;font-weight:800;text-align:center">Edit profile</div><button class="av-save" onclick="saveAvatar()">Save</button></div>
+  <div class="ex-body">
+    <div class="av-preview" id="av-preview"></div>
+    <label class="av-name-l">Display name<input class="av-name" id="av-name" maxlength="24" placeholder="Learner" autocomplete="off"></label>
+    <div class="seg" id="av-tabs"><button data-t="char" onclick="avSetTab('char')">Face</button><button data-t="color" onclick="avSetTab('color')">Colour</button><button data-t="pattern" onclick="avSetTab('pattern')">Pattern</button><button data-t="frame" onclick="avSetTab('frame')">Frame</button></div>
+    <div id="av-options"></div>
+  </div>
+</div>
+
+<!-- ═══ WELCOME (first run) ═══ -->
+<div class="screen" id="screen-welcome"><div class="ex-body wl-body" id="wl-body"></div></div>
+
+<!-- ═══ LEARNING PATH ═══ -->
+<div class="screen" id="screen-path">
+  <div class="page-header"><button class="back" onclick="goNav('home')" aria-label="Back">←</button><div class="page-title">Your path</div></div>
+  <div class="path-summary" id="path-summary"></div>
+  <div class="scroll-area"><div class="path-list" id="path-list"></div><div class="sgap"></div></div>
+</div>
+<div class="screen" id="screen-pathdone">
+  <div class="ex-body" id="pd-body" style="padding-top:calc(env(safe-area-inset-top,0px) + 1.5rem)"></div>
+</div>
+<div class="reward" id="reward" aria-live="polite"></div>
+
+<!-- ═══ DAILY REVIEW (spaced repetition) ═══ -->
+<div class="screen" id="screen-review">
+  <div class="ex-hdr"><button class="back" onclick="goNav('home')" aria-label="Close review">✕</button><div class="ex-bar"><div id="rv-bar"></div></div><div class="ex-count" id="rv-prog">0 / 0</div></div>
+  <div class="ex-body" id="rv-body">
+    <span class="ex-tag" id="rv-tag">Review</span>
+    <div class="ex-card">
+      <div id="rv-front"></div>
+      <div class="audio-row"><button class="icon-btn" id="rv-listen" onclick="rvSpeak()">🔊 Listen</button></div>
+      <div id="rv-back" hidden style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)"></div>
+    </div>
+    <button class="btn" id="rv-show" onclick="rvReveal()">Show answer</button>
+    <div id="rv-grades" hidden>
+      <div class="ex-prompt" style="text-align:center;margin-bottom:0.5rem">How well did you remember it?</div>
+      <div class="grades">
+        <button class="grade g0" data-g="0" onclick="rvGrade(0)">Again<small></small></button>
+        <button class="grade g1" data-g="1" onclick="rvGrade(1)">Hard<small></small></button>
+        <button class="grade g2" data-g="2" onclick="rvGrade(2)">Good<small></small></button>
+        <button class="grade g3" data-g="3" onclick="rvGrade(3)">Easy<small></small></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GENDER & NUMBER ("Talk to…") ═══ -->
+<div class="screen" id="screen-gender">
+  <div class="ex-hdr"><button class="back" onclick="exitLesson('home')" aria-label="Close lesson">✕</button><div class="ex-bar"><div id="gd-bar"></div></div><div class="ex-count" id="gd-prog">0 / 0</div></div>
+  <div class="ex-body">
+    <div class="seg"><button id="gd-tab-p" class="on" onclick="gdTab('p')">Practice</button><button id="gd-tab-r" onclick="gdTab('r')">Patterns</button></div>
+    <div id="gd-practice" style="display:flex;flex-direction:column;gap:0.8rem"></div>
+    <div id="gd-ref" style="display:none;flex-direction:column;gap:0.8rem"></div>
+  </div>
+</div>
+
+<!-- ═══ LISTEN & TYPE ═══ -->
+<div class="screen" id="screen-listen">
+  <div class="ex-hdr"><button class="back" onclick="lsExit()" aria-label="Close lesson">✕</button><div class="ex-bar"><div id="ls-bar"></div></div><div class="ex-count" id="ls-prog">0 / 0</div></div>
+  <div class="ex-body" id="ls-body"></div>
+</div>
+
+<!-- ═══ TIGRINYA KEYBOARD ═══ -->
+<div class="kb hidden" id="kb" aria-label="Tigrinya keyboard">
+  <div class="kb-cands" id="kb-cands"><span class="kb-hint">Tap a consonant, then choose its vowel form</span></div>
+  <div class="kb-grid" id="kb-grid"></div>
+  <div class="kb-row">
+    <button class="kb-key" onclick="kbInsert('፣')">፣</button>
+    <button class="kb-key" onclick="kbInsert(' ')">space</button>
+    <button class="kb-key" onclick="kbInsert('።')">።</button>
+    <button class="kb-key" onclick="kbBackspace()" aria-label="Backspace">⌫</button>
+    <button class="kb-key kb-enter" onclick="kbEnter()">Check</button>
+  </div>
+</div>
+
+<script src="js/data/audio.js"></script>
+<script src="js/data/vocabulary.js"></script>
+<script src="js/data/sources.js"></script>
+<script src="js/data/fidel.js"></script>
+<script src="js/data/grammar.js"></script>
+<script src="js/data/achievements.js"></script>
+<script src="js/data/stories.js"></script>
+<script src="js/data/culture.js"></script>
+<script src="js/data/drills.js"></script>
+<script src="js/data/pets.js"></script>
+<script src="js/data/path.js"></script>
+<script src="js/tts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/path.js"></script>
+<script src="js/home.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/pet.js"></script>
+<script src="js/sources-ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
