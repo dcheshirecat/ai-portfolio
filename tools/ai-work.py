@@ -20,8 +20,8 @@ swap('I bring the same questions to my apps: where do people get stuck, and what
 swap('I’m looking for a product design role with AI at its center', 'I’m looking for a role where AI is part of the work')
 swap('I trained in graphic design at Shenkar College, interned at Enter Digital Studio and now manage an international support team at Wolt.',
      'That could be in training, team leadership or helping people use AI well. I manage an international support team at Wolt, after a year of answering customers there myself. Before that I planned weekly lessons as a youth group counselor, worked as a teacher’s aide and trained in graphic design at Shenkar College.')
-# The résumé button uses the general support résumé.
-swap('Daniel-Wolfson-Landau-Resume.pdf', 'Daniel-Wolfson-Landau-Resume-Customer-Success.pdf')
+# The résumé button opens the training résumé.
+swap('Daniel-Wolfson-Landau-Resume.pdf', 'Daniel-Wolfson-Landau-Resume-Training.pdf')
 swap('<title>AI design portfolio</title>', '<title>AI work portfolio</title>')
 swap('Daniel Wolfson Landau is a graphic designer who builds apps, games and websites with AI.', 'Daniel Wolfson Landau manages a support team, has a background in teaching and design, and builds working apps with AI.')
 swap('Working apps and a game character, directed by a designer and built with AI.', 'A support team manager who builds working apps with AI.')
