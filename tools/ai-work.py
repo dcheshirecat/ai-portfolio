@@ -19,7 +19,7 @@ swap('I bring the same questions to my apps: where do people get stuck, and what
      'I coach the team, handle escalated cases, and bring the same questions to my apps: where do people get stuck, and what are they afraid of losing?</p>')
 swap('I’m looking for a product design role with AI at its center', 'I’m looking for a role where AI is part of the work')
 swap('I trained in graphic design at Shenkar College, interned at Enter Digital Studio and now manage an international support team at Wolt.',
-     'That could be in training, team leadership or helping people use AI well. I manage an international support team at Wolt, after a year of answering customers there myself. Before that I planned weekly lessons as a youth group counselor, worked as a teacher’s aide and trained in graphic design at Shenkar College.')
+     'That could be building tools and prototypes, creative work, or helping people use AI well. I manage an international support team at Wolt, after a year of answering customers there myself. Before that I planned weekly lessons as a youth group counselor, worked as a teacher’s aide and trained in graphic design at Shenkar College.')
 # The résumé button opens the training résumé.
 swap('Daniel-Wolfson-Landau-Resume.pdf', 'Daniel-Wolfson-Landau-Resume-AI-Builder.pdf')
 swap('<title>AI design portfolio</title>', '<title>AI work portfolio</title>')
